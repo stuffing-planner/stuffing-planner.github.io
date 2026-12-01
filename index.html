@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="en" class="h-full dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -18,13 +18,13 @@
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Custom Stylesheet -->
+  <!-- Unified Dark Mode Stylesheet -->
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="h-full">
 
   <!-- ========================================================================
-       VIEW 0: LOGIN GATE
+       VIEW 0: LOGIN GATE (DARK SLATE THEME)
        ======================================================================== -->
   <section id="loginView" class="login-screen">
     <div class="login-card">
@@ -61,13 +61,13 @@
           <span>Keep me signed in on this device</span>
         </label>
 
-        <button type="submit" class="btn btn-primary login-submit">Sign In →</button>
+        <button type="submit" class="btn btn-indigo login-submit">Sign In →</button>
       </form>
     </div>
   </section>
 
   <!-- ========================================================================
-       VIEW 1: AUTOMATIC PACKING & CBM CALCULATOR (MAIN LANDING PAGE)
+       VIEW 1: AUTOMATIC PACKING & CBM CALCULATOR (DARK MODE MATCHING 3D PLANNER)
        ======================================================================== -->
   <div id="calculatorView" class="app-view" style="display:none;">
     <header class="app-header">
@@ -87,19 +87,19 @@
         </div>
 
         <div class="header-actions">
-          <button type="button" class="btn btn-teal btn-sm" id="btnOpen3DPlanner">
+          <button type="button" class="btn btn-indigo btn-sm" id="btnOpen3DPlanner">
             📦 3D Container Planner
           </button>
-          <button type="button" class="btn btn-ghost-light btn-sm" id="btnLoadSample">
+          <button type="button" class="btn btn-ghost-dark btn-sm" id="btnLoadSample">
             Load Sample Item
           </button>
-          <button type="button" class="btn btn-ghost-light btn-sm" id="btnToggleStandards">
+          <button type="button" class="btn btn-ghost-dark btn-sm" id="btnToggleStandards">
             ⚙ Factory Standards
           </button>
-          <button type="button" class="btn btn-ghost-light btn-sm" id="btnManageUsers" style="display:none;">
+          <button type="button" class="btn btn-ghost-dark btn-sm" id="btnManageUsers" style="display:none;">
             👥 Manage Users
           </button>
-          <button type="button" class="btn btn-ghost-light btn-sm" id="btnLogoutCalc" title="Sign Out">
+          <button type="button" class="btn btn-danger-outline btn-sm" id="btnLogoutCalc" title="Sign Out">
             Logout
           </button>
         </div>
@@ -107,95 +107,137 @@
     </header>
 
     <main class="container">
-      <!-- 1. EDITABLE FACTORY STANDARDS PANEL -->
+      <!-- 1. EDITABLE FACTORY STANDARDS & ROUNDING PANEL -->
       <section class="card standards-panel" id="standardsPanel">
         <div class="card-header">
-          <div class="card-title">⚙ Factory Packing Standards &amp; Allowances (Editable)</div>
+          <div class="card-title">⚙ Factory Packing Standards, Rounding &amp; Limits</div>
           <div style="display:flex; gap:8px;">
             <button type="button" class="btn btn-outline btn-sm" id="btnResetStandards">Reset Defaults</button>
-            <button type="button" class="btn btn-primary btn-sm" id="btnCloseStandards">Done</button>
+            <button type="button" class="btn btn-indigo btn-sm" id="btnCloseStandards">Done</button>
           </div>
         </div>
         <div class="card-body">
           <div class="standards-grid">
+            <!-- Section 1: Rounding & Carton Limits -->
             <div class="std-section">
-              <h4>Carton Ply Wall Allowance (cm)</h4>
+              <h4>Rounding &amp; Master Limits</h4>
               <div class="std-field">
-                <label for="stdPly5">5-Ply Inner Box (per dim)</label>
-                <input type="number" id="stdPly5" step="0.1" min="0" />
+                <label for="stdRoundIn">Inch Rounding Step</label>
+                <select id="stdRoundIn">
+                  <option value="0.25">0.25 in (Quarter)</option>
+                  <option value="0.5" selected>0.5 in (Half)</option>
+                  <option value="1">1 in (Whole)</option>
+                </select>
               </div>
               <div class="std-field">
-                <label for="stdPly7">7-Ply Master Carton (per dim)</label>
-                <input type="number" id="stdPly7" step="0.1" min="0" />
+                <label for="stdRoundCm">CM Rounding Step</label>
+                <select id="stdRoundCm">
+                  <option value="0.5" selected>0.5 cm (Half)</option>
+                  <option value="1">1 cm (Whole)</option>
+                </select>
               </div>
               <div class="std-field">
-                <label for="stdMaxWt">Auto-Suggest Target Max (kg)</label>
+                <label for="stdMaxDimIn">Max Master Side (in)</label>
+                <input type="number" id="stdMaxDimIn" step="1" min="12" max="48" />
+              </div>
+              <div class="std-field">
+                <label for="stdMaxWt">Target Max Weight (kg)</label>
                 <input type="number" id="stdMaxWt" step="0.5" min="5" max="40" />
               </div>
             </div>
 
+            <!-- Section 2: Material Cushioning (L/W vs Height) -->
             <div class="std-section">
-              <h4>Material Cushioning (cm / dim)</h4>
+              <h4>Cushioning: L/W | Height (cm)</h4>
               <div class="std-field">
-                <label for="stdCushPowder">Powder-Coated Metal (Poly+Bubble)</label>
-                <input type="number" id="stdCushPowder" step="0.1" min="0" />
-              </div>
-              <div class="std-field">
-                <label for="stdCushEnamel">Enamelled Metal (Paper+Bubble)</label>
-                <input type="number" id="stdCushEnamel" step="0.1" min="0" />
-              </div>
-              <div class="std-field">
-                <label for="stdCushWood">Wooden Trays (EPE Foam+Bubble)</label>
-                <input type="number" id="stdCushWood" step="0.1" min="0" />
-              </div>
-              <div class="std-field">
-                <label for="stdCushMix">Mix / Glass (Foam / Thermocol)</label>
+                <label>Powder-Coated Metal</label>
                 <div style="display:flex; gap:4px;">
-                  <input type="number" id="stdCushMix" step="0.1" min="0" style="width:52px" title="Mix Decor (cm)" />
-                  <input type="number" id="stdCushGlass" step="0.1" min="0" style="width:52px" title="Glass/Fragile (cm)" />
+                  <input type="number" id="stdCushPowderLW" step="0.1" min="0" style="width:54px" title="L & W (cm)" />
+                  <input type="number" id="stdCushPowderH" step="0.1" min="0" style="width:54px" title="Height (cm)" />
+                </div>
+              </div>
+              <div class="std-field">
+                <label>Enamelled Metal</label>
+                <div style="display:flex; gap:4px;">
+                  <input type="number" id="stdCushEnamelLW" step="0.1" min="0" style="width:54px" title="L & W (cm)" />
+                  <input type="number" id="stdCushEnamelH" step="0.1" min="0" style="width:54px" title="Height (cm)" />
+                </div>
+              </div>
+              <div class="std-field">
+                <label>Wooden Trays / Decor</label>
+                <div style="display:flex; gap:4px;">
+                  <input type="number" id="stdCushWoodLW" step="0.1" min="0" style="width:54px" title="L & W (cm)" />
+                  <input type="number" id="stdCushWoodH" step="0.1" min="0" style="width:54px" title="Height (cm)" />
+                </div>
+              </div>
+              <div class="std-field">
+                <label>Mix Decor (L/W | H)</label>
+                <div style="display:flex; gap:4px;">
+                  <input type="number" id="stdCushMixLW" step="0.1" min="0" style="width:54px" title="Mix L & W (cm)" />
+                  <input type="number" id="stdCushMixH" step="0.1" min="0" style="width:54px" title="Mix H (cm)" />
+                </div>
+              </div>
+              <div class="std-field">
+                <label>Glass / Fragile (L/W | H)</label>
+                <div style="display:flex; gap:4px;">
+                  <input type="number" id="stdCushGlassLW" step="0.1" min="0" style="width:54px" title="Glass L & W (cm)" />
+                  <input type="number" id="stdCushGlassH" step="0.1" min="0" style="width:54px" title="Glass H (cm)" />
                 </div>
               </div>
             </div>
 
+            <!-- Section 3: Carton Ply Wall & Mail-Order Extra -->
             <div class="std-section">
-              <h4>Mail-Order / Drop-Test Extra (cm)</h4>
+              <h4>Ply Wall &amp; Mail-Order (cm)</h4>
               <div class="std-field">
-                <label for="stdMailInner">Extra on Inner Box (per dim)</label>
-                <input type="number" id="stdMailInner" step="0.1" min="0" />
+                <label for="stdPly5">5-Ply Inner Wall (per dim)</label>
+                <input type="number" id="stdPly5" step="0.1" min="0" />
               </div>
               <div class="std-field">
-                <label for="stdMailMaster">Extra on Master (per dim)</label>
+                <label for="stdPly7">7-Ply Master Wall (per dim)</label>
+                <input type="number" id="stdPly7" step="0.1" min="0" />
+              </div>
+              <div class="std-field">
+                <label>Mail-Order Inner (L/W | H)</label>
+                <div style="display:flex; gap:4px;">
+                  <input type="number" id="stdMailInnerLW" step="0.1" min="0" style="width:54px" title="Mail Inner L/W" />
+                  <input type="number" id="stdMailInnerH" step="0.1" min="0" style="width:54px" title="Mail Inner H" />
+                </div>
+              </div>
+              <div class="std-field">
+                <label for="stdMailMaster">Mail-Order Master Extra</label>
                 <input type="number" id="stdMailMaster" step="0.1" min="0" />
               </div>
-              <div class="std-field">
-                <label for="stdMailWtPct">Extra Cushion Wt (%)</label>
-                <input type="number" id="stdMailWtPct" step="0.5" min="0" />
-              </div>
             </div>
 
+            <!-- Section 4: Board GSM & Bubble/Foam Packing Wt % -->
             <div class="std-section">
-              <h4>Board GSM &amp; Packing Wt %</h4>
+              <h4>Board GSM &amp; Bubble/Foam Wt %</h4>
               <div class="std-field">
-                <label for="stdGsm5">5-Ply / 7-Ply GSM</label>
+                <label>5-Ply / 7-Ply GSM</label>
                 <div style="display:flex; gap:4px;">
-                  <input type="number" id="stdGsm5" step="10" min="200" style="width:62px" title="5-Ply GSM" />
-                  <input type="number" id="stdGsm7" step="10" min="300" style="width:62px" title="7-Ply GSM" />
+                  <input type="number" id="stdGsm5" step="10" min="200" style="width:62px" title="5-Ply Inner GSM" />
+                  <input type="number" id="stdGsm7" step="10" min="300" style="width:62px" title="7-Ply Master GSM" />
                 </div>
               </div>
               <div class="std-field">
-                <label for="stdWtPowder">Powder / Enamel Wt (%)</label>
+                <label>Powder / Enamel Bubble %</label>
                 <div style="display:flex; gap:4px;">
-                  <input type="number" id="stdWtPowder" step="0.5" min="0" style="width:52px" title="Powder-Coated %" />
-                  <input type="number" id="stdWtEnamel" step="0.5" min="0" style="width:52px" title="Enamelled %" />
+                  <input type="number" id="stdWtPowder" step="0.5" min="0" style="width:54px" title="Powder-Coated Bubble/Poly Wt %" />
+                  <input type="number" id="stdWtEnamel" step="0.5" min="0" style="width:54px" title="Enamelled Paper/Bubble Wt %" />
                 </div>
               </div>
               <div class="std-field">
-                <label for="stdWtWood">Wood / Mix / Glass Wt (%)</label>
+                <label>Wood / Mix / Glass Pad %</label>
                 <div style="display:flex; gap:4px;">
-                  <input type="number" id="stdWtWood" step="0.5" min="0" style="width:44px" title="Wood %" />
-                  <input type="number" id="stdWtMix" step="0.5" min="0" style="width:44px" title="Mix %" />
-                  <input type="number" id="stdWtGlass" step="0.5" min="0" style="width:44px" title="Glass %" />
+                  <input type="number" id="stdWtWood" step="0.5" min="0" style="width:44px" title="Wood EPE Foam Wt %" />
+                  <input type="number" id="stdWtMix" step="0.5" min="0" style="width:44px" title="Mix Foam Wt %" />
+                  <input type="number" id="stdWtGlass" step="0.5" min="0" style="width:44px" title="Glass Thermocol Wt %" />
                 </div>
+              </div>
+              <div class="std-field">
+                <label for="stdMailWtPct">Mail-Order Extra Pad (%)</label>
+                <input type="number" id="stdMailWtPct" step="0.5" min="0" />
               </div>
             </div>
           </div>
@@ -223,7 +265,7 @@
             <div class="form-group">
               <label class="form-label">
                 <span>Product Dimensions (L × W × H)</span>
-                <span id="unitLabelBadge" style="color:var(--teal); font-weight:700;">in Inches</span>
+                <span id="unitLabelBadge" style="color:var(--teal-light); font-weight:700;">in Inches</span>
               </label>
               <div class="grid-3">
                 <div>
@@ -243,8 +285,8 @@
 
             <div class="grid-2">
               <div class="form-group">
-                <label class="form-label" for="prodWt">Product Net Weight (kg / pc)</label>
-                <input type="number" id="prodWt" class="form-input" placeholder="e.g., 1.35" step="0.05" min="0.01" value="1.35" />
+                <label class="form-label" for="prodWt">Finished Product Net Wt (kg / pc)</label>
+                <input type="number" id="prodWt" class="form-input" placeholder="e.g., 0.325" step="0.005" min="0.005" value="0.325" />
               </div>
 
               <div class="form-group">
@@ -281,25 +323,25 @@
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label" for="pcsPerMaster">
                 <span>Pieces per Master Carton</span>
-                <span style="font-weight:500; color:var(--text-light);">Target: 15–20 kg</span>
+                <span id="limitsSummaryHint" style="font-weight:500; color:var(--text-light);">Max 25 in • 15–20 kg</span>
               </label>
               <div class="pcs-row">
-                <input type="number" id="pcsPerMaster" class="form-input" min="1" max="500" step="1" value="8" />
+                <input type="number" id="pcsPerMaster" class="form-input" min="1" max="500" step="1" value="18" />
                 <button type="button" class="btn btn-teal" id="btnAutoSuggest">⚡ Auto-Suggest Pcs</button>
               </div>
 
               <div class="override-box">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                  <label style="font-size:0.8rem; font-weight:600; color:var(--navy); display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <label style="font-size:0.8rem; font-weight:600; color:var(--text); display:flex; align-items:center; gap:6px; cursor:pointer;">
                     <input type="checkbox" id="manualLayoutToggle" />
                     Manual Master Arrangement (L × W × H pcs)
                   </label>
-                  <span id="autoLayoutHint" style="font-size:0.76rem; color:var(--teal); font-weight:700;">Auto: 1 × 2 × 4</span>
+                  <span id="autoLayoutHint" style="font-size:0.76rem; color:var(--teal-light); font-weight:700;">Auto: 1 × 2 × 9</span>
                 </div>
                 <div class="grid-3" id="manualLayoutInputs" style="margin-top:8px; display:none;">
                   <input type="number" id="layL" class="form-input" min="1" value="1" placeholder="L pcs" />
                   <input type="number" id="layW" class="form-input" min="1" value="2" placeholder="W pcs" />
-                  <input type="number" id="layH" class="form-input" min="1" value="4" placeholder="H pcs" />
+                  <input type="number" id="layH" class="form-input" min="1" value="9" placeholder="H pcs" />
                 </div>
               </div>
             </div>
@@ -310,36 +352,36 @@
         <section class="card">
           <div class="card-header">
             <div class="card-title">2. Auto-Calculated Packing &amp; CBM</div>
-            <span id="weightStatusBadge" class="badge badge-green">Optimal (15–20 kg)</span>
+            <span id="weightStatusBadge" class="badge badge-green">Optimal</span>
           </div>
 
           <div class="card-body">
             <div class="metric-grid">
               <div class="metric-box">
                 <div class="metric-label">
-                  <span>5-Ply Inner Box</span>
-                  <span id="innerTag" style="color:var(--teal);">Active</span>
+                  <span>5-Ply Inner Box (Rounded)</span>
+                  <span id="innerTag" style="color:var(--teal-light);">Active</span>
                 </div>
-                <div class="metric-primary" id="outInnerCm">—</div>
-                <div class="metric-secondary" id="outInnerIn">—</div>
+                <div class="metric-primary" id="outInnerIn">—</div>
+                <div class="metric-secondary" id="outInnerCm">—</div>
               </div>
 
               <div class="metric-box highlight">
                 <div class="metric-label">
-                  <span>7-Ply Master Carton</span>
-                  <span id="outLayoutBadge" style="color:var(--navy); font-weight:700;">—</span>
+                  <span>7-Ply Master Carton (Rounded)</span>
+                  <span id="outLayoutBadge" style="color:#a5b4fc; font-weight:700;">—</span>
                 </div>
-                <div class="metric-primary" id="outMasterCm">—</div>
-                <div class="metric-secondary" id="outMasterIn">—</div>
+                <div class="metric-primary" id="outMasterIn">—</div>
+                <div class="metric-secondary" id="outMasterCm">—</div>
               </div>
             </div>
 
             <div class="metric-box navy-box" style="margin-bottom:12px;">
               <div class="metric-label">
-                <span>Master Carton Volume (CBM / CFT)</span>
-                <span id="outCft" style="color:var(--navy); font-weight:700;">0.00 CFT</span>
+                <span>Master Carton Volume (From Rounded Size)</span>
+                <span id="outCft" style="color:#a5b4fc; font-weight:700;">0.00 CFT</span>
               </div>
-              <div class="metric-primary" style="font-size:1.35rem;" id="outCbm">0.0000 CBM</div>
+              <div class="metric-primary" style="font-size:1.35rem; color:#34d399;" id="outCbm">0.0000 CBM</div>
               <div class="container-est">
                 <div>
                   <small>20' GP (28 CBM)</small>
@@ -359,12 +401,12 @@
             <div class="metric-box">
               <div class="metric-label">
                 <span>Estimated Master Gross Weight</span>
-                <span id="outPcsSummary" style="color:var(--text-muted);">8 pcs / ctn</span>
+                <span id="outPcsSummary" style="color:var(--text-muted);">18 pcs / ctn</span>
               </div>
               <div class="metric-primary" style="font-size:1.35rem;" id="outGrossWt">0.00 kg</div>
               <div class="wt-breakdown">
                 <div>
-                  <span>Net Weight</span>
+                  <span>Product Net Wt</span>
                   <strong id="outNetWt">0.00 kg</strong>
                 </div>
                 <div>
@@ -372,21 +414,25 @@
                   <strong id="outCartonWt">0.00 kg</strong>
                 </div>
                 <div>
-                  <span>Cushioning</span>
+                  <span>Bubble / Foam</span>
                   <strong id="outCushionWt">0.00 kg</strong>
                 </div>
               </div>
             </div>
 
             <div class="action-bar">
-              <button type="button" class="btn btn-primary" id="btnAddToList">
+              <div class="order-ctn-input-wrap" title="Number of Master Cartons in Order">
+                <label for="orderCtnsInput">Order Ctns:</label>
+                <input type="number" id="orderCtnsInput" class="form-input" min="1" max="10000" value="20" />
+              </div>
+              <button type="button" class="btn btn-indigo" id="btnAddToList">
                 + Add to Packing List
               </button>
               <button type="button" class="btn btn-outline" id="btnCopyEmail">
-                📋 Copy for Buyer Email
+                📋 Buyer Email
               </button>
               <button type="button" class="btn btn-outline" id="btnCopyPasha">
-                📊 Copy for Pasha / Excel
+                📊 Pasha / Excel
               </button>
             </div>
           </div>
@@ -415,15 +461,16 @@
                 <th>Pcs/Ctn</th>
                 <th>5-Ply Inner (in / cm)</th>
                 <th>7-Ply Master (in / cm)</th>
-                <th>CBM</th>
-                <th>Net Wt</th>
+                <th>CBM / Ctn</th>
+                <th>Order Ctns</th>
+                <th>Total CBM</th>
                 <th>Gross Wt</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody id="packingTableBody">
               <tr>
-                <td colspan="10" class="empty-state">
+                <td colspan="11" class="empty-state">
                   No items added yet. Calculate an item above and click <strong>"+ Add to Packing List"</strong> to build your export sheet.
                 </td>
               </tr>
@@ -432,9 +479,10 @@
               <tr>
                 <td colspan="3">TOTAL SUMMARY (<span id="footTotalItems">0</span> Items)</td>
                 <td id="footTotalPcs">0</td>
-                <td colspan="2" style="color:var(--text-light); font-weight:500;">Avg CBM: <span id="footAvgCbm">0.0000</span></td>
-                <td id="footTotalCbm">0.0000</td>
-                <td id="footTotalNet">0.00 kg</td>
+                <td colspan="2" style="color:var(--text-light); font-weight:500;">Avg CBM/Ctn: <span id="footAvgCbm">0.0000</span></td>
+                <td id="footUnitCbm">0.0000</td>
+                <td id="footTotalCtns">0</td>
+                <td id="footTotalOrderCbm" style="color:#34d399;">0.0000</td>
                 <td id="footTotalGross">0.00 kg</td>
                 <td></td>
               </tr>
@@ -745,7 +793,7 @@
   </div>
 
   <!-- ========================================================================
-       ADMIN MODAL: MANAGE USERS (ADD / DELETE & EXPORT auth.js FOR GITHUB)
+       ADMIN MODAL: MANAGE USERS (DARK SLATE THEME)
        ======================================================================== -->
   <div class="modal-backdrop" id="usersModal" role="dialog" aria-modal="true">
     <div class="modal-box modal-wide">
@@ -755,7 +803,7 @@
       </div>
 
       <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
-        Add or remove users below. Changes save immediately on this browser. To sync across all devices on GitHub Pages, click <strong>Download Updated auth.js</strong> and replace <code>auth.js</code> in your GitHub repository.
+        Add or remove users below. Changes apply immediately on this device. To sync across all devices on GitHub Pages, click <strong>Download Updated auth.js</strong> and replace <code>auth.js</code> in your GitHub repository.
       </p>
 
       <form id="addUserForm" class="add-user-grid">

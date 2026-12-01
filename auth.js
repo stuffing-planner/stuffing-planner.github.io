@@ -16,6 +16,7 @@ const DEFAULT_USERS = [
   "use strict";
 
   const EXTRA_USERS_KEY = "export_suite_extra_users_v1";
+  const REMOVED_USERS_KEY = "export_suite_removed_users_v1";
   const SESSION_KEY = "export_suite_active_session_v1";
 
   const el = (id) => document.getElementById(id);
@@ -35,15 +36,41 @@ const DEFAULT_USERS = [
     } catch (e) {}
   }
 
+  function getRemovedUsers() {
+    try {
+      const raw = localStorage.getItem(REMOVED_USERS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveRemovedUsers(list) {
+    try {
+      localStorage.setItem(REMOVED_USERS_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
   function getAllUsers() {
-    const merged = DEFAULT_USERS.map((u) => ({
-      username: u.username,
-      password: u.password,
-      role: u.role || "user",
-      source: "auth.js"
-    }));
+    const removedSet = new Set(getRemovedUsers().map((u) => String(u).toLowerCase()));
+    const merged = [];
+
+    DEFAULT_USERS.forEach((u) => {
+      if (u.username.toLowerCase() !== "useruser1" && removedSet.has(u.username.toLowerCase())) {
+        return;
+      }
+      merged.push({
+        username: u.username,
+        password: u.password,
+        role: u.role || "user",
+        source: "auth.js"
+      });
+    });
 
     getExtraUsers().forEach((u) => {
+      if (u.username.toLowerCase() !== "useruser1" && removedSet.has(u.username.toLowerCase())) {
+        return;
+      }
       const idx = merged.findIndex((m) => m.username.toLowerCase() === u.username.toLowerCase());
       if (idx >= 0) {
         merged[idx] = { ...u, source: "Browser" };
@@ -51,6 +78,7 @@ const DEFAULT_USERS = [
         merged.push({ ...u, source: "Browser" });
       }
     });
+
     return merged;
   }
 
@@ -136,7 +164,7 @@ const DEFAULT_USERS = [
           <td>${u.source}</td>
           <td>
             ${isPrimary
-              ? '<span style="color:#64748b;font-size:0.75rem;">Primary Admin</span>'
+              ? '<span style="color:#94a3b8;font-size:0.75rem;">Primary Admin</span>'
               : `<button type="button" class="btn btn-danger-outline btn-sm" data-del-user="${escapeHtml(u.username)}">Remove</button>`}
           </td>
         </tr>
@@ -159,7 +187,8 @@ const DEFAULT_USERS = [
       "const DEFAULT_USERS = " + JSON.stringify(allUsers, null, 2) + ";",
       "",
       "(" + initAuthModule.toString() + ")();"
-    ].join("\n");
+    ].join("
+");
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -217,6 +246,9 @@ const DEFAULT_USERS = [
       const role = el("newUserRole").value;
       if (!username || !password) return;
 
+      const removed = getRemovedUsers().filter((u) => u.toLowerCase() !== username.toLowerCase());
+      saveRemovedUsers(removed);
+
       const extras = getExtraUsers().filter((u) => u.username.toLowerCase() !== username.toLowerCase());
       extras.push({ username, password, role });
       saveExtraUsers(extras);
@@ -231,10 +263,19 @@ const DEFAULT_USERS = [
       const btn = e.target.closest("[data-del-user]");
       if (!btn) return;
       const target = btn.getAttribute("data-del-user").toLowerCase();
+      if (target === "useruser1") return;
+
       const extras = getExtraUsers().filter((u) => u.username.toLowerCase() !== target);
       saveExtraUsers(extras);
+
+      const removed = getRemovedUsers();
+      if (!removed.includes(target)) {
+        removed.push(target);
+        saveRemovedUsers(removed);
+      }
+
       renderUsersTable();
-      showToastMsg("User removed (Download auth.js if saved in GitHub)");
+      showToastMsg("User removed (Download auth.js to sync on GitHub)");
     });
 
     el("btnDownloadAuthJs").addEventListener("click", () => {

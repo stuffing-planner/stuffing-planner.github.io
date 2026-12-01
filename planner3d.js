@@ -292,11 +292,16 @@
      ------------------------------------------------------------------------ */
   window.downloadTemplate = function () {
     const csvContent =
-      "Item Name,Length (cm),Width (cm),Height (cm),Quantity,Color\n" +
-      "SKU-101,60,40,40,45,#4f46e5\n" +
-      "SKU-102,50,35,45,60,#10b981\n" +
-      "SKU-103,45,45,38,40,#f59e0b\n" +
-      "SKU-104,38,28,50,30,#ec4899\n";
+      "Item Name,Length (cm),Width (cm),Height (cm),Quantity,Color
+" +
+      "SKU-101,60,40,40,45,#4f46e5
+" +
+      "SKU-102,50,35,45,60,#10b981
+" +
+      "SKU-103,45,45,38,40,#f59e0b
+" +
+      "SKU-104,38,28,50,30,#ec4899
+";
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -1142,7 +1147,8 @@
       ? "CartonByCarton"
       : (mode === "batch" ? `Batch_${document.getElementById("batch-size-input").value}` : "AutoWall");
 
-    let csv = "Step #,Carton Range,Item Name,Dimensions (cm),Qty in Step,Load Position,Cumulative Cartons\n";
+    let csv = "Step #,Carton Range,Item Name,Dimensions (cm),Qty in Step,Load Position,Cumulative Cartons
+";
     let cumulative = 0;
 
     packedResult.steps.forEach((stepArr, sIdx) => {
@@ -1165,7 +1171,8 @@
       groups.forEach((g) => {
         cumulative += g.qty;
         const safeName = g.name.replace(/"/g, '""');
-        csv += `Step ${stepNum},"${rangeStr}","${safeName}","${g.dims}",${g.qty},"${g.pos}",${cumulative}\n`;
+        csv += `Step ${stepNum},"${rangeStr}","${safeName}","${g.dims}",${g.qty},"${g.pos}",${cumulative}
+`;
       });
     });
 
