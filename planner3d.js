@@ -1,47 +1,50 @@
 /* ==========================================================================
-   PLANNER3D.JS — CargoPack 3D Pro (Lazy-Loaded Three.js + Wall-Builder Engine)
+   PLANNER3D.JS — CargoPack 3D Pro v3.0 (Exact Engine + On-Demand Three.js)
    ========================================================================== */
 
 (function () {
   "use strict";
 
   const CONTAINERS = {
-    "20ft": { name: "20' Standard", l: 590, w: 235, h: 239, cbm: 33.14 },
-    "40ft": { name: "40' Standard", l: 1203, w: 235, h: 239, cbm: 67.57 },
-    "40hc": { name: "40' High Cube", l: 1203, w: 235, h: 269, cbm: 76.05 }
+    "20ft": { name: "20' Standard", l: 5.90, w: 2.35, h: 2.39, cbm: 33.14 },
+    "40ft": { name: "40' Standard", l: 12.03, w: 2.35, h: 2.39, cbm: 67.57 },
+    "40hc": { name: "40' High Cube", l: 12.03, w: 2.35, h: 2.69, cbm: 76.05 }
   };
 
-  const PALETTE = [
-    "#38bdf8", "#34d399", "#fbbf24", "#f472b6", "#a78bfa",
-    "#fb923c", "#2dd4bf", "#60a5fa", "#f87171", "#4ade80",
-    "#e879f9", "#facc15", "#22d3ee", "#818cf8", "#fb7185",
-    "#a3e635", "#c084fc", "#2563eb", "#059669", "#d97706"
+  const SKU_PALETTE = [
+    "#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899",
+    "#8b5cf6", "#06b6d4", "#84cc16", "#f97316", "#ef4444",
+    "#3b82f6", "#14b8a6", "#eab308", "#d946ef", "#22c55e",
+    "#f43f5e", "#a855f7", "#0284c7", "#65a30d", "#ea580c",
+    "#dc2626", "#7c3aed", "#0d9488", "#ca8a04", "#db2777",
+    "#2563eb", "#16a34a", "#e11d48", "#0891b2", "#4d7c0f"
   ];
 
   let libsLoaded = false;
-  let libsLoadingPromise = null;
-  let sceneInitialized = false;
+  let libsPromise = null;
+  let threeReady = false;
 
-  let scene, camera, renderer, controls, raycaster, mouse;
-  let containerGroup, boxesGroup;
-  let boxMeshes = [];
-  let highlightWireframes = [];
-
-  let cargoItems = [];       // [{ name, l, w, h, qty, color }]
-  let packedPlacements = []; // [{ name, x, y, z, dx, dy, dz, color, cbm }]
-  let loadingSteps = [];     // [[placement indices], ...]
-  let currentStep = 0;
+  let rawItemsData = [];
+  let packedResult = null;
+  let currentStepIndex = 0;
   let isPlaying = false;
   let playTimer = null;
+  let isPackingBusy = false;
 
-  const el = (id) => document.getElementById(id);
+  // Three.js Globals
+  let scene, camera, renderer, controls, raycaster, mouse;
+  let containerMeshGroup, boxesMeshGroup;
+  let allBoxMeshes = [];
 
-  function showToast(msg) {
-    if (window.AppNav && window.AppNav.showToast) window.AppNav.showToast(msg);
-  }
+  const geoCache = new Map();
+  const edgeGeoCache = new Map();
+  const normalMatCache = new Map();
+  const highlightMatCache = new Map();
+  let normalEdgeMat = null;
+  let highlightEdgeMat = null;
 
   /* ------------------------------------------------------------------------
-     LAZY SCRIPT LOADER (Loads Three.js, OrbitControls & PapaParse on demand)
+     LAZY LOADER FOR THREE.JS, ORBITCONTROLS & PAPAPARSE
      ------------------------------------------------------------------------ */
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -53,760 +56,1164 @@
     });
   }
 
-  async function ensure3DLibraries() {
+  async function ensureLibraries() {
     if (libsLoaded) return;
-    if (libsLoadingPromise) return libsLoadingPromise;
+    if (libsPromise) return libsPromise;
 
-    el("p3dLoader").style.display = "flex";
-    libsLoadingPromise = (async () => {
+    const loaderEl = document.getElementById("p3d-lazy-loader");
+    if (loaderEl) loaderEl.classList.remove("hidden");
+
+    libsPromise = (async () => {
       await loadScript("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js");
       await loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js");
       await loadScript("https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js");
       libsLoaded = true;
-      el("p3dLoader").style.display = "none";
+      if (loaderEl) loaderEl.classList.add("hidden");
     })();
 
-    return libsLoadingPromise;
+    return libsPromise;
   }
 
   /* ------------------------------------------------------------------------
-     THREE.JS SCENE SETUP
+     MODAL HELPERS
      ------------------------------------------------------------------------ */
-  function initThreeScene() {
-    if (sceneInitialized) return;
-    const host = el("p3dCanvasHost");
+  window.showModal = function (title, message) {
+    document.getElementById("modal-title").innerText = title;
+    document.getElementById("modal-message").innerText = message;
+    document.getElementById("modal").classList.remove("hidden");
+  };
+
+  window.closeModal = function () {
+    document.getElementById("modal").classList.add("hidden");
+  };
+
+  /* ------------------------------------------------------------------------
+     THREE.JS SCENE & WIREFRAME INITIALIZATION
+     ------------------------------------------------------------------------ */
+  function updateContainerInfoDisplay() {
+    const spec = CONTAINERS[document.getElementById("container-select").value];
+    document.getElementById("container-dims-hint").innerText = `${spec.l.toFixed(2)} × ${spec.w.toFixed(2)} × ${spec.h.toFixed(2)} m`;
+    document.getElementById("stat-container-vol").innerText = `${spec.cbm.toFixed(2)} CBM`;
+  }
+
+  function initThreeJS() {
+    if (threeReady) return;
+    const container = document.getElementById("canvas-container");
+    const width = container.clientWidth || 800;
+    const height = container.clientHeight || 600;
+
+    containerMeshGroup = new THREE.Group();
+    boxesMeshGroup = new THREE.Group();
+    normalEdgeMat = new THREE.LineBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.42 });
+    highlightEdgeMat = new THREE.LineBasicMaterial({ color: 0xfef08a, transparent: false, opacity: 1.0 });
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1e293b);
+    scene.background = new THREE.Color(0x0f172a);
 
-    const w = host.clientWidth || 800;
-    const h = host.clientHeight || 600;
-    camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 200);
-    camera.position.set(14, 9, 13);
+    camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 200);
+    camera.position.set(16.5, 9.5, 13.5);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(w, h);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    host.appendChild(renderer.domElement);
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
 
     controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.target.set(6, 1.3, 1.17);
+    controls.maxDistance = 65;
+    controls.minDistance = 2;
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.72);
-    scene.add(ambient);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    scene.add(ambientLight);
 
-    const dir1 = new THREE.DirectionalLight(0xffffff, 0.65);
-    dir1.position.set(20, 30, 22);
-    scene.add(dir1);
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.75);
+    dirLight1.position.set(18, 30, 22);
+    scene.add(dirLight1);
 
-    const dir2 = new THREE.DirectionalLight(0x94a3b8, 0.35);
-    dir2.position.set(-18, 12, -16);
-    scene.add(dir2);
+    const dirLight2 = new THREE.DirectionalLight(0x94a3b8, 0.45);
+    dirLight2.position.set(-18, 14, -18);
+    scene.add(dirLight2);
 
-    const grid = new THREE.GridHelper(30, 30, 0x334155, 0x0f172a);
-    grid.position.set(6, -0.01, 1.17);
-    scene.add(grid);
+    const gridHelper = new THREE.GridHelper(36, 36, 0x334155, 0x1e293b);
+    gridHelper.position.set(6, -0.02, 1.2);
+    scene.add(gridHelper);
 
-    containerGroup = new THREE.Group();
-    boxesGroup = new THREE.Group();
-    scene.add(containerGroup);
-    scene.add(boxesGroup);
+    scene.add(containerMeshGroup);
+    scene.add(boxesMeshGroup);
 
     raycaster = new THREE.Raycaster();
     mouse = new THREE.Vector2();
+    renderer.domElement.addEventListener("mousemove", onCanvasMouseMove);
+    renderer.domElement.addEventListener("mouseleave", () => {
+      document.getElementById("box-tooltip").classList.add("hidden");
+    });
 
-    renderer.domElement.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("resize", handleResize);
-
-    sceneInitialized = true;
-    buildContainerWireframe();
-    animate();
+    threeReady = true;
+    updateContainerWireframe();
+    animateThree();
   }
 
-  function handleResize() {
-    if (!sceneInitialized || !renderer) return;
-    const host = el("p3dCanvasHost");
-    const w = host.clientWidth;
-    const h = host.clientHeight;
-    if (w > 0 && h > 0) {
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    }
+  function createFloorLabelMesh(text, bgColor, textColor) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = textColor;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12);
+    ctx.fillStyle = textColor;
+    ctx.font = "bold 52px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
+    const geo = new THREE.PlaneGeometry(1.9, 0.48);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.rotation.z = Math.PI / 2;
+    return mesh;
   }
 
-  function animate() {
-    requestAnimationFrame(animate);
-    if (controls) controls.update();
-    if (renderer && scene && camera) renderer.render(scene, camera);
-  }
+  function updateContainerWireframe() {
+    if (!threeReady) return;
+    containerMeshGroup.clear();
+    const spec = CONTAINERS[document.getElementById("container-select").value];
+    const L = spec.l, W = spec.w, H = spec.h;
 
-  function buildContainerWireframe() {
-    if (!containerGroup) return;
-    while (containerGroup.children.length > 0) {
-      containerGroup.remove(containerGroup.children[0]);
-    }
+    const boxGeo = new THREE.BoxGeometry(L, H, W);
+    const shellMat = new THREE.MeshBasicMaterial({
+      color: 0x6366f1,
+      transparent: true,
+      opacity: 0.045,
+      depthWrite: false,
+      side: THREE.BackSide
+    });
+    const shellMesh = new THREE.Mesh(boxGeo, shellMat);
+    shellMesh.position.set(L / 2, H / 2, W / 2);
+    containerMeshGroup.add(shellMesh);
 
-    const spec = CONTAINERS[el("p3dContainerSelect").value];
-    const L = spec.l / 100;
-    const W = spec.w / 100;
-    const H = spec.h / 100;
-
-    const geo = new THREE.BoxGeometry(L, H, W);
-    const edges = new THREE.EdgesGeometry(geo);
-    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
-    line.position.set(L / 2, H / 2, W / 2);
-    containerGroup.add(line);
+    const edges = new THREE.EdgesGeometry(boxGeo);
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.85 });
+    const wireframeBox = new THREE.LineSegments(edges, lineMat);
+    wireframeBox.position.set(L / 2, H / 2, W / 2);
+    containerMeshGroup.add(wireframeBox);
 
     const floorGeo = new THREE.PlaneGeometry(L, W);
-    const floorMat = new THREE.MeshBasicMaterial({
-      color: 0x0f172a,
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.85,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.72,
       side: THREE.DoubleSide
     });
     const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set(L / 2, 0.002, W / 2);
-    containerGroup.add(floor);
+    floor.position.set(L / 2, 0, W / 2);
+    containerMeshGroup.add(floor);
 
-    setCameraPreset("iso");
-    el("p3dStatTotalCbm").textContent = `${spec.cbm.toFixed(2)} CBM`;
-  }
+    const backWallGeo = new THREE.PlaneGeometry(W, H);
+    const backWallMat = new THREE.MeshBasicMaterial({
+      color: 0x4f46e5,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const backWall = new THREE.Mesh(backWallGeo, backWallMat);
+    backWall.rotation.y = Math.PI / 2;
+    backWall.position.set(0.002, H / 2, W / 2);
+    containerMeshGroup.add(backWall);
 
-  function setCameraPreset(preset) {
-    if (!camera || !controls) return;
-    const spec = CONTAINERS[el("p3dContainerSelect").value];
-    const L = spec.l / 100;
-    const W = spec.w / 100;
-    const H = spec.h / 100;
+    const backLabel = createFloorLabelMesh("BACK WALL (START)", "rgba(30,27,75,0.9)", "#a5b4fc");
+    backLabel.position.set(-0.45, 0.01, W / 2);
+    containerMeshGroup.add(backLabel);
+
+    const doorLabel = createFloorLabelMesh("DOOR END (FRONT)", "rgba(6,78,59,0.9)", "#6ee7b7");
+    doorLabel.position.set(L + 0.45, 0.01, W / 2);
+    containerMeshGroup.add(doorLabel);
+
     controls.target.set(L / 2, H / 2, W / 2);
-
-    if (preset === "iso") camera.position.set(L * 1.25, H * 3.2, W * 4.5);
-    else if (preset === "side") camera.position.set(L / 2, H * 0.7, W * 5.8);
-    else if (preset === "top") camera.position.set(L / 2, L * 1.15, W / 2 + 0.01);
-    else if (preset === "front") camera.position.set(L * 1.75, H * 0.8, W / 2);
-    controls.update();
   }
 
-  function onPointerMove(e) {
-    if (!raycaster || boxMeshes.length === 0) return;
+  function onCanvasMouseMove(event) {
+    if (allBoxMeshes.length === 0) return;
     const rect = renderer.domElement.getBoundingClientRect();
-    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
     raycaster.setFromCamera(mouse, camera);
-    const visibleMeshes = boxMeshes.filter((m) => m.visible);
-    const hits = raycaster.intersectObjects(visibleMeshes, false);
-    const tip = el("p3dTooltip");
+    const visibleMeshes = allBoxMeshes.filter((m) => m.visible);
+    const intersects = raycaster.intersectObjects(visibleMeshes, false);
 
-    if (hits.length > 0) {
-      const d = hits[0].object.userData;
-      tip.style.display = "block";
-      tip.style.left = `${e.clientX - rect.left + 12}px`;
-      tip.style.top = `${e.clientY - rect.top + 12}px`;
-      tip.innerHTML = `<strong>${d.name}</strong><br/>Dims: ${d.dx} × ${d.dy} × ${d.dz} cm<br/>Pos: X=${Math.round(d.x)}cm, Y=${Math.round(d.y)}cm, Z=${Math.round(d.z)}cm`;
+    const tooltip = document.getElementById("box-tooltip");
+    if (intersects.length > 0) {
+      const d = intersects[0].object.userData;
+      document.getElementById("tooltip-color").style.backgroundColor = d.color;
+      document.getElementById("tooltip-title").innerText = d.boxName;
+      document.getElementById("tooltip-dims").innerText = `Placed: ${d.l} × ${d.w} × ${d.h} cm`;
+      document.getElementById("tooltip-pos").innerText = `Coords (X,Y,Z): ${d.x}, ${d.y}, ${d.z} cm`;
+      document.getElementById("tooltip-step").innerText = `Carton #${d.orderNum} • Step ${d.stepIndex}`;
+
+      let left = event.clientX - rect.left + 16;
+      let top = event.clientY - rect.top + 16;
+      if (left + 230 > rect.width) left = event.clientX - rect.left - 230;
+      if (top + 100 > rect.height) top = event.clientY - rect.top - 100;
+
+      tooltip.style.left = `${Math.max(8, left)}px`;
+      tooltip.style.top = `${Math.max(8, top)}px`;
+      tooltip.classList.remove("hidden");
     } else {
-      tip.style.display = "none";
+      tooltip.classList.add("hidden");
     }
+  }
+
+  function animateThree() {
+    requestAnimationFrame(animateThree);
+    if (controls) controls.update();
+    if (renderer && scene && camera) renderer.render(scene, camera);
+  }
+
+  function onWindowResize() {
+    if (!threeReady) return;
+    const container = document.getElementById("canvas-container");
+    if (!container || container.clientWidth === 0 || container.clientHeight === 0) return;
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
   }
 
   /* ------------------------------------------------------------------------
-     25-PASS WALL-BUILDING + DISJOINT SUB-SPACE 3D PACKING ENGINE
+     CSV TEMPLATE, UPLOAD & IMPORT FROM PACKING LIST
      ------------------------------------------------------------------------ */
-  function getOrientations(l, w, h) {
-    const raw = [
-      [l, w, h], [l, h, w],
-      [w, l, h], [w, h, l],
-      [h, l, w], [h, w, l]
-    ];
-    const seen = new Set();
-    const out = [];
-    for (const o of raw) {
-      const key = o.join(",");
-      if (!seen.has(key)) {
-        seen.add(key);
-        out.push(o);
-      }
-    }
-    return out;
-  }
+  window.downloadTemplate = function () {
+    const csvContent =
+      "Item Name,Length (cm),Width (cm),Height (cm),Quantity,Color\n" +
+      "SKU-101,60,40,40,45,#4f46e5\n" +
+      "SKU-102,50,35,45,60,#10b981\n" +
+      "SKU-103,45,45,38,40,#f59e0b\n" +
+      "SKU-104,38,28,50,30,#ec4899\n";
 
-  function runSingleWallPass(skuList, cL, cW, cH, seed) {
-    const rem = skuList.map((s) => ({ ...s }));
-    const packed = [];
-    let curX = 0;
-
-    // Deterministic seeded PRNG for reproducible multi-pass exploration
-    let sVal = seed || 1;
-    const rand = () => {
-      sVal = (sVal * 1664525 + 1013904223) % 4294967296;
-      return sVal / 4294967296;
-    };
-
-    while (true) {
-      const avail = rem.filter((s) => s.qty > 0);
-      if (avail.length === 0) break;
-      const remX = cL - curX;
-      if (remX < 5) break;
-
-      let anchor = avail[0];
-      if (seed > 2 && avail.length > 1) {
-        const k = Math.min(3, avail.length);
-        anchor = avail[Math.floor(rand() * k)];
-      }
-
-      let bestOri = null;
-      let bestWallScore = -1e18;
-
-      for (const [dx, dy, dz] of getOrientations(anchor.l, anchor.w, anchor.h)) {
-        if (dx > remX + 1e-5 || dy > cH + 1e-5 || dz > cW + 1e-5) continue;
-        const cols = Math.floor(cW / dz);
-        const rows = Math.floor(cH / dy);
-        const cap = cols * rows;
-        if (cap <= 0) continue;
-
-        const used = Math.min(anchor.qty, cap);
-        const fillRatio = (used * dy * dz) / (cW * cH);
-        const zEff = (cols * dz) / cW;
-        const yEff = (rows * dy) / cH;
-        let score = fillRatio * 100 + (zEff * yEff) * 40 - dx / 100;
-        if (seed > 2) score += (rand() - 0.5) * 10;
-
-        if (score > bestWallScore) {
-          bestWallScore = score;
-          bestOri = [dx, dy, dz];
-        }
-      }
-
-      if (!bestOri) {
-        let foundAlt = false;
-        for (const alt of avail) {
-          for (const [dx, dy, dz] of getOrientations(alt.l, alt.w, alt.h)) {
-            if (dx <= remX + 1e-5 && dy <= cH + 1e-5 && dz <= cW + 1e-5) {
-              anchor = alt;
-              bestOri = [dx, dy, dz];
-              foundAlt = true;
-              break;
-            }
-          }
-          if (foundAlt) break;
-        }
-        if (!foundAlt) break;
-      }
-
-      const wallDx = bestOri[0];
-      const sliceSpaces = [[curX, 0, 0, wallDx, cH, cW]];
-
-      while (sliceSpaces.length > 0) {
-        sliceSpaces.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]));
-        const [sx, sy, sz, sl, sh, sw] = sliceSpaces.shift();
-
-        let bestFit = null;
-        let bestFitScore = -1e18;
-
-        for (const sku of rem) {
-          if (sku.qty <= 0) continue;
-          for (const [dx, dy, dz] of getOrientations(sku.l, sku.w, sku.h)) {
-            if (dx <= sl + 1e-5 && dy <= sh + 1e-5 && dz <= sw + 1e-5) {
-              const volRatio = (dx * dy * dz) / (sl * sh * sw);
-              const depthMatch = dx / sl;
-              const sameBonus = sku.name === anchor.name ? 0.15 : 0;
-              const ny = Math.floor(sh / dy);
-              const nz = Math.floor(sw / dz);
-              const tileEff = ((ny * dy) / sh) * ((nz * dz) / sw);
-              const score = depthMatch * 50 + tileEff * 35 + volRatio * 15 + sameBonus * 20;
-              if (score > bestFitScore) {
-                bestFitScore = score;
-                bestFit = { sku, dx, dy, dz };
-              }
-            }
-          }
-        }
-
-        if (!bestFit) continue;
-
-        const { sku, dx, dy, dz } = bestFit;
-        const nx = Math.min(Math.floor(sl / dx), sku.qty);
-        const ny = Math.floor(sh / dy);
-        const nz = Math.floor(sw / dz);
-
-        if (sku.qty >= nx * ny * nz && nx > 0 && ny > 0 && nz > 0) {
-          for (let ix = 0; ix < nx; ix++) {
-            for (let iz = 0; iz < nz; iz++) {
-              for (let iy = 0; iy < ny; iy++) {
-                packed.push({
-                  name: sku.name,
-                  color: sku.color,
-                  x: sx + ix * dx,
-                  y: sy + iy * dy,
-                  z: sz + iz * dz,
-                  dx, dy, dz,
-                  cbm: (dx * dy * dz) / 1000000
-                });
-                sku.qty -= 1;
-              }
-            }
-          }
-          const usedL = nx * dx;
-          const usedH = ny * dy;
-          const usedW = nz * dz;
-          if (sh - usedH > 3) sliceSpaces.push([sx, sy + usedH, sz, usedL, sh - usedH, usedW]);
-          if (sw - usedW > 3) sliceSpaces.push([sx, sy, sz + usedW, usedL, sh, sw - usedW]);
-          if (sl - usedL > 3) sliceSpaces.push([sx + usedL, sy, sz, sl - usedL, sh, sw]);
-        } else {
-          packed.push({
-            name: sku.name,
-            color: sku.color,
-            x: sx, y: sy, z: sz,
-            dx, dy, dz,
-            cbm: (dx * dy * dz) / 1000000
-          });
-          sku.qty -= 1;
-          if (sh - dy > 3) sliceSpaces.push([sx, sy + dy, sz, dx, sh - dy, dz]);
-          if (sw - dz > 3) sliceSpaces.push([sx, sy, sz + dz, dx, sh, sw - dz]);
-          if (sl - dx > 3) sliceSpaces.push([sx + dx, sy, sz, sl - dx, sh, sw]);
-        }
-      }
-
-      curX += wallDx;
-    }
-
-    return packed;
-  }
-
-  function runMultiPassPacking() {
-    if (cargoItems.length === 0) {
-      showToast("Please upload a CSV or import items first!");
-      return;
-    }
-
-    stopPlayback();
-    const spec = CONTAINERS[el("p3dContainerSelect").value];
-    const totalRequestedUnits = cargoItems.reduce((acc, it) => acc + it.qty, 0);
-
-    let bestPacked = [];
-    let bestCbm = -1;
-
-    for (let pass = 0; pass < 25; pass++) {
-      let ordered = [...cargoItems];
-      if (pass === 0) {
-        ordered.sort((a, b) => (b.l * b.w * b.h * b.qty) - (a.l * a.w * a.h * a.qty));
-      } else if (pass === 1) {
-        ordered.sort((a, b) => (b.l * b.w * b.h) - (a.l * a.w * a.h));
-      } else if (pass === 2) {
-        ordered.sort((a, b) => Math.max(b.l, b.w, b.h) - Math.max(a.l, a.w, a.h));
-      } else {
-        // Fisher-Yates shuffle
-        for (let i = ordered.length - 1; i > 0; i--) {
-          const j = (pass * 31 + i * 17) % (i + 1);
-          [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
-        }
-      }
-
-      const result = runSingleWallPass(ordered, spec.l, spec.w, spec.h, pass);
-      const usedCbm = result.reduce((acc, b) => acc + b.cbm, 0);
-
-      if (result.length > bestPacked.length || (result.length === bestPacked.length && usedCbm > bestCbm)) {
-        bestPacked = result;
-        bestCbm = usedCbm;
-      }
-
-      // Early exit if 100% of requested units fit
-      if (bestPacked.length === totalRequestedUnits) break;
-    }
-
-    // Sort final placements strictly Back-to-Front (X), Bottom-to-Top (Y), Left-to-Right (Z)
-    bestPacked.sort((a, b) => {
-      if (Math.abs(a.x - b.x) > 1) return a.x - b.x;
-      if (Math.abs(a.y - b.y) > 1) return a.y - b.y;
-      return a.z - b.z;
-    });
-
-    packedPlacements = bestPacked;
-    render3DBoxes();
-    rebuildLoadingSteps(true);
-    updatePackingStats(totalRequestedUnits);
-  }
-
-  /* ------------------------------------------------------------------------
-     3D MESH GENERATION & STEP-BY-STEP PLAYBACK
-     ------------------------------------------------------------------------ */
-  function render3DBoxes() {
-    while (boxesGroup.children.length > 0) {
-      boxesGroup.remove(boxesGroup.children[0]);
-    }
-    boxMeshes = [];
-    highlightWireframes = [];
-
-    packedPlacements.forEach((p, idx) => {
-      const l = (p.dx - 0.3) / 100;
-      const h = (p.dy - 0.3) / 100;
-      const w = (p.dz - 0.3) / 100;
-
-      const geo = new THREE.BoxGeometry(l, h, w);
-      const mat = new THREE.MeshLambertMaterial({ color: p.color });
-      const mesh = new THREE.Mesh(geo, mat);
-
-      mesh.position.set(
-        (p.x + p.dx / 2) / 100,
-        (p.y + p.dy / 2) / 100,
-        (p.z + p.dz / 2) / 100
-      );
-      mesh.userData = { ...p, index: idx };
-
-      // Subtle dark edge border
-      const edgeGeo = new THREE.EdgesGeometry(geo);
-      const edgeMat = new THREE.LineBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.45 });
-      const edgeLine = new THREE.LineSegments(edgeGeo, edgeMat);
-      mesh.add(edgeLine);
-
-      // Bright yellow active-step highlight frame
-      const hiMat = new THREE.LineBasicMaterial({ color: 0xfacc15 });
-      const hiLine = new THREE.LineSegments(edgeGeo, hiMat);
-      hiLine.visible = false;
-      mesh.add(hiLine);
-
-      boxesGroup.add(mesh);
-      boxMeshes.push(mesh);
-      highlightWireframes.push(hiLine);
-    });
-  }
-
-  function rebuildLoadingSteps(jumpToFull) {
-    const mode = el("p3dStepMode").value;
-    const batchVal = Math.max(1, parseInt(el("p3dBatchSize").value, 10) || 10);
-    el("p3dBatchSize").style.display = mode === "batch" ? "inline-block" : "none";
-
-    loadingSteps = [];
-    if (packedPlacements.length === 0) {
-      el("p3dStepSlider").max = 0;
-      el("p3dStepSlider").value = 0;
-      applyStepView(0);
-      return;
-    }
-
-    if (mode === "1") {
-      for (let i = 0; i < packedPlacements.length; i++) {
-        loadingSteps.push([i]);
-      }
-    } else if (mode === "batch") {
-      for (let i = 0; i < packedPlacements.length; i += batchVal) {
-        const group = [];
-        for (let j = i; j < Math.min(i + batchVal, packedPlacements.length); j++) {
-          group.push(j);
-        }
-        loadingSteps.push(group);
-      }
-    } else {
-      // Auto Wall / Layer grouping by X slice & SKU
-      let curGroup = [0];
-      for (let i = 1; i < packedPlacements.length; i++) {
-        const prev = packedPlacements[i - 1];
-        const curr = packedPlacements[i];
-        if (Math.abs(curr.x - prev.x) < 2 && curr.name === prev.name && curGroup.length < 40) {
-          curGroup.push(i);
-        } else {
-          loadingSteps.push(curGroup);
-          curGroup = [i];
-        }
-      }
-      if (curGroup.length > 0) loadingSteps.push(curGroup);
-    }
-
-    el("p3dStepSlider").max = loadingSteps.length;
-    const targetStep = jumpToFull ? loadingSteps.length : Math.min(currentStep, loadingSteps.length);
-    applyStepView(targetStep);
-  }
-
-  function applyStepView(stepNum) {
-    currentStep = Math.max(0, Math.min(stepNum, loadingSteps.length));
-    el("p3dStepSlider").value = currentStep;
-
-    const activeSet = new Set(currentStep > 0 && currentStep <= loadingSteps.length ? loadingSteps[currentStep - 1] : []);
-    const visibleSet = new Set();
-    for (let s = 0; s < currentStep; s++) {
-      for (const idx of loadingSteps[s]) visibleSet.add(idx);
-    }
-
-    boxMeshes.forEach((mesh, idx) => {
-      mesh.visible = visibleSet.has(idx);
-      highlightWireframes[idx].visible = activeSet.has(idx) && currentStep < loadingSteps.length;
-    });
-
-    el("p3dStepBadge").textContent = `STEP ${currentStep} OF ${loadingSteps.length}`;
-
-    if (loadingSteps.length === 0) {
-      el("p3dStepText").textContent = "Upload cargo CSV to generate loading sequence";
-    } else if (currentStep === 0) {
-      el("p3dStepText").textContent = "Empty Container — Press Next or Play Sequence to begin loading";
-    } else {
-      const indices = loadingSteps[currentStep - 1];
-      const counts = {};
-      indices.forEach((idx) => {
-        const p = packedPlacements[idx];
-        const key = `${p.name} (${p.dx}×${p.dy}×${p.dz}cm)`;
-        counts[key] = (counts[key] || 0) + 1;
-      });
-      const summary = Object.entries(counts).map(([k, v]) => `${v}× ${k}`).join(", ");
-      el("p3dStepText").textContent = `Load: ${summary} (${visibleSet.size}/${packedPlacements.length} total loaded)`;
-    }
-  }
-
-  function stopPlayback() {
-    isPlaying = false;
-    clearInterval(playTimer);
-    playTimer = null;
-    el("p3dPlayBtn").textContent = "▶ Play Sequence";
-  }
-
-  function togglePlayback() {
-    if (loadingSteps.length === 0) return;
-    if (isPlaying) {
-      stopPlayback();
-      return;
-    }
-    if (currentStep >= loadingSteps.length) {
-      applyStepView(0);
-    }
-    isPlaying = true;
-    el("p3dPlayBtn").textContent = "⏸ Pause";
-    const delay = parseInt(el("p3dSpeedSelect").value, 10) || 400;
-
-    playTimer = setInterval(() => {
-      if (currentStep >= loadingSteps.length) {
-        stopPlayback();
-        return;
-      }
-      applyStepView(currentStep + 1);
-    }, delay);
-  }
-
-  function updatePackingStats(totalRequested) {
-    const spec = CONTAINERS[el("p3dContainerSelect").value];
-    const usedCbm = packedPlacements.reduce((acc, b) => acc + b.cbm, 0);
-    const eff = Math.min(100, Math.round((usedCbm / spec.cbm) * 100));
-
-    el("p3dStatTotalCbm").textContent = `${spec.cbm.toFixed(2)} CBM`;
-    el("p3dStatUsedCbm").textContent = `${usedCbm.toFixed(2)} CBM`;
-    el("p3dStatUnits").textContent = `${packedPlacements.length} / ${totalRequested}`;
-    el("p3dStatEff").textContent = `${eff}%`;
-    el("p3dProgressBar").style.width = `${eff}%`;
-
-    const diff = totalRequested - packedPlacements.length;
-    el("p3dStatusNote").textContent = diff === 0
-      ? `✓ 100% Fit! All ${packedPlacements.length} cartons packed inside ${spec.name}.`
-      : `Packed ${packedPlacements.length} of ${totalRequested} cartons (${diff} did not fit).`;
-  }
-
-  /* ------------------------------------------------------------------------
-     CSV PARSING, TEMPLATE & TALLY SHEET EXPORT
-     ------------------------------------------------------------------------ */
-  function renderCargoItemsList() {
-    const tbody = el("p3dItemsTbody");
-    if (cargoItems.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="3" class="p3d-empty">Upload a CSV file or import from your Packing List.</td></tr>`;
-      el("p3dInputSummary").textContent = "0 units • 0.00 CBM";
-      return;
-    }
-
-    let totalUnits = 0;
-    let totalCbm = 0;
-    tbody.innerHTML = cargoItems.map((it) => {
-      totalUnits += it.qty;
-      totalCbm += (it.l * it.w * it.h * it.qty) / 1000000;
-      return `
-        <tr>
-          <td><span class="p3d-dot" style="background:${it.color};"></span>${it.name}</td>
-          <td>${it.l}×${it.w}×${it.h}</td>
-          <td style="text-align:right; font-weight:700; color:#38bdf8;">${it.qty}</td>
-        </tr>
-      `;
-    }).join("");
-
-    el("p3dInputSummary").textContent = `${totalUnits} units • ${totalCbm.toFixed(2)} CBM`;
-  }
-
-  function handleCsvUpload(file) {
-    if (!file) return;
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      complete: (results) => {
-        const parsed = [];
-        results.data.forEach((row, idx) => {
-          const keys = Object.keys(row);
-          const findVal = (patterns) => {
-            const k = keys.find((key) => patterns.some((p) => key.toLowerCase().includes(p)));
-            return k ? row[k] : "";
-          };
-
-          const name = String(findVal(["item", "name", "sku", "code"]) || `Item-${idx + 1}`).trim();
-          const l = parseFloat(findVal(["length", "len", "l ("]));
-          const w = parseFloat(findVal(["width", "wid", "w ("]));
-          const h = parseFloat(findVal(["height", "hgt", "h ("]));
-          const qty = parseInt(findVal(["qty", "quantity", "carton", "pcs"]), 10);
-          const colorRaw = String(findVal(["color", "colour"]) || "").trim();
-
-          if (l > 0 && w > 0 && h > 0 && qty > 0) {
-            parsed.push({
-              name,
-              l, w, h, qty,
-              color: colorRaw.startsWith("#") ? colorRaw : PALETTE[parsed.length % PALETTE.length]
-            });
-          }
-        });
-
-        if (parsed.length === 0) {
-          showToast("No valid rows found in CSV!");
-          return;
-        }
-
-        cargoItems = parsed;
-        renderCargoItemsList();
-        runMultiPassPacking();
-        showToast(`Loaded ${parsed.length} SKUs from CSV!`);
-      }
-    });
-  }
-
-  function downloadTemplateCsv() {
-    const csv = [
-      "Item Name,Length (cm),Width (cm),Height (cm),Quantity,Color",
-      "LC-79680 Brass Lantern,64,32,47,80,#38bdf8",
-      "LC-79679 Mango Wood Tray,40,35,50,60,#34d399",
-      "LC-47931 Glass Hurricane,45,45,39,50,#fbbf24"
-    ].join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "Container_Stuffing_Template.csv";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
-
-  function exportTallySheetCsv() {
-    if (loadingSteps.length === 0) {
-      showToast("Run packing first to generate tally sheet!");
-      return;
-    }
-
-    const spec = CONTAINERS[el("p3dContainerSelect").value];
-    const rows = [
-      ["Step No", "Item Name", "Carton Dims (cm)", "Qty in Step", "Cumulative Loaded", "Zone (Length)", "Level (Height)"]
-    ];
-
-    let cumulative = 0;
-    loadingSteps.forEach((indices, sIdx) => {
-      const grouped = {};
-      indices.forEach((idx) => {
-        const p = packedPlacements[idx];
-        const zone = p.x < spec.l * 0.33 ? "Back Wall" : p.x < spec.l * 0.66 ? "Middle" : "Front Door";
-        const level = p.y < spec.h * 0.33 ? "Floor" : p.y < spec.h * 0.66 ? "Mid-Height" : "Top";
-        const key = `${p.name}|${p.dx}x${p.dy}x${p.dz}|${zone}|${level}`;
-        grouped[key] = (grouped[key] || 0) + 1;
-      });
-
-      Object.entries(grouped).forEach(([key, count]) => {
-        cumulative += count;
-        const [name, dims, zone, level] = key.split("|");
-        rows.push([`Step ${sIdx + 1}`, name, dims, count, cumulative, zone, level]);
-      });
-    });
-
-    const csvContent = "\uFEFF" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Container_Loading_Tally_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = "cargopack_template.csv";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showToast("Excel Tally Sheet downloaded!");
+  };
+
+  window.handleFileUpload = async function (event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    await ensureLibraries();
+    initThreeJS();
+
+    document.getElementById("uploaded-filename").innerText = `Loaded: ${file.name}`;
+    document.getElementById("canvas-status-label").innerText = "Parsing CSV...";
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      worker: false,
+      complete: function (results) {
+        try {
+          if (!results.data || results.data.length === 0) {
+            showModal("Empty CSV", "The uploaded CSV file contains no rows.");
+            return;
+          }
+
+          const parsed = [];
+          results.data.forEach((row, idx) => {
+            const norm = {};
+            Object.keys(row).forEach((k) => {
+              norm[k.trim().toLowerCase()] = row[k];
+            });
+
+            const name = norm["item name"] || norm["item"] || norm["name"] || norm["sku"] || `Item-${idx + 1}`;
+            const l = Math.round(parseFloat(norm["length (cm)"] || norm["length"] || norm["l"]));
+            const w = Math.round(parseFloat(norm["width (cm)"] || norm["width"] || norm["w"]));
+            const h = Math.round(parseFloat(norm["height (cm)"] || norm["height"] || norm["h"]));
+            const qty = parseInt(norm["quantity"] || norm["qty"] || norm["cartons"] || norm["q"], 10);
+
+            let color = (norm["color"] || "").trim();
+            if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) {
+              color = SKU_PALETTE[idx % SKU_PALETTE.length];
+            }
+
+            if (l > 0 && w > 0 && h > 0 && qty > 0 && !isNaN(l) && !isNaN(w) && !isNaN(h) && !isNaN(qty)) {
+              parsed.push({ name: String(name).trim(), l, w, h, qty, color });
+            }
+          });
+
+          if (parsed.length === 0) {
+            showModal(
+              "Invalid CSV Columns",
+              "No valid cargo rows were detected. Ensure headers include: Item Name, Length (cm), Width (cm), Height (cm), Quantity."
+            );
+            return;
+          }
+
+          rawItemsData = parsed;
+          renderCargoTable();
+          runPackingAlgorithmAsync();
+        } catch (err) {
+          showModal("Parse Error", "Failed to process CSV data: " + err.message);
+        }
+      },
+      error: function (err) {
+        showModal("CSV Read Error", err.message);
+      }
+    });
+
+    event.target.value = "";
+  };
+
+  window.importFromPackingList = async function () {
+    await ensureLibraries();
+    initThreeJS();
+    if (!window.ExportCalcBridge) return;
+
+    const list = window.ExportCalcBridge.getMasterCartonsFor3D();
+    if (list.length === 0) {
+      showModal("No Packing List Items", "Calculate or add items in the CBM Calculator first, then import them here.");
+      return;
+    }
+
+    rawItemsData = list.map((it, idx) => ({
+      name: it.name,
+      l: Math.max(1, it.l),
+      w: Math.max(1, it.w),
+      h: Math.max(1, it.h),
+      qty: it.qty,
+      color: SKU_PALETTE[idx % SKU_PALETTE.length]
+    }));
+
+    document.getElementById("uploaded-filename").innerText = `Imported: ${rawItemsData.length} SKU(s) from Calculator`;
+    renderCargoTable();
+    runPackingAlgorithmAsync();
+  };
+
+  function renderCargoTable() {
+    const tbody = document.getElementById("cargo-table-body");
+    tbody.innerHTML = "";
+
+    if (rawItemsData.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-slate-500 italic text-xs">Upload a CSV file to load cargo items.</td></tr>`;
+      document.getElementById("total-items-badge").innerText = "0 units";
+      document.getElementById("total-cbm-badge").innerText = "0.00 CBM";
+      return;
+    }
+
+    let totalQty = 0;
+    let totalCbm = 0;
+    const frag = document.createDocumentFragment();
+
+    rawItemsData.forEach((item) => {
+      totalQty += item.qty;
+      totalCbm += (item.l * item.w * item.h * item.qty) / 1000000;
+
+      const tr = document.createElement("tr");
+      tr.className = "hover:bg-slate-800/40 transition";
+      tr.innerHTML = `
+        <td class="py-1.5 px-2.5 font-medium text-white flex items-center space-x-2">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0 inline-block" style="background-color: ${item.color}"></span>
+          <span class="truncate max-w-[115px]" title="${item.name}">${item.name}</span>
+        </td>
+        <td class="py-1.5 px-2 text-slate-400 font-mono text-[11px]">${item.l}×${item.w}×${item.h}</td>
+        <td class="py-1.5 px-2.5 text-indigo-300 font-bold font-mono text-right">${item.qty}</td>
+      `;
+      frag.appendChild(tr);
+    });
+
+    tbody.appendChild(frag);
+    document.getElementById("total-items-badge").innerText = `${totalQty} units`;
+    document.getElementById("total-cbm-badge").innerText = `${totalCbm.toFixed(2)} CBM`;
   }
 
   /* ------------------------------------------------------------------------
-     PUBLIC BRIDGE & EVENT WIRING
+     HIGH-DENSITY 3D MAXIMAL FREE-SPACES + WALL-BUILDING PACKING ENGINE
      ------------------------------------------------------------------------ */
-  window.Planner3D = {
-    onOpen: async () => {
-      await ensure3DLibraries();
-      initThreeScene();
-      setTimeout(handleResize, 60);
-    },
-    importFromCalculator: async () => {
-      await ensure3DLibraries();
-      initThreeScene();
-      if (!window.ExportCalcBridge) return;
-      const items = window.ExportCalcBridge.getMasterCartonsFor3D();
-      if (items.length === 0) {
-        showToast("No items in Calculator list yet!");
-        return;
+  function getUniqueOrientations(l, w, h) {
+    const raw = [
+      { l: l, w: w, h: h },
+      { l: l, w: h, h: w },
+      { l: w, w: l, h: h },
+      { l: w, w: h, h: l },
+      { l: h, w: l, h: w },
+      { l: h, w: w, h: l }
+    ];
+    const unique = [];
+    const seen = new Set();
+    for (let i = 0; i < raw.length; i++) {
+      const o = raw[i];
+      const key = `${o.l}_${o.w}_${o.h}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(o);
       }
-      cargoItems = items.map((it, idx) => ({
-        ...it,
-        color: PALETTE[idx % PALETTE.length]
-      }));
-      renderCargoItemsList();
-      runMultiPassPacking();
-      showToast(`Imported ${cargoItems.length} item(s) from Packing List!`);
+    }
+    return unique;
+  }
+
+  function boxesOverlap(a, b) {
+    return (
+      a.x < b.x + b.l && a.x + a.l > b.x &&
+      a.y < b.y + b.h && a.y + a.h > b.y &&
+      a.z < b.z + b.w && a.z + a.w > b.z
+    );
+  }
+
+  function isContainedIn(a, b) {
+    return (
+      a.x >= b.x && a.y >= b.y && a.z >= b.z &&
+      a.x + a.l <= b.x + b.l &&
+      a.y + a.h <= b.y + b.h &&
+      a.z + a.w <= b.z + b.w
+    );
+  }
+
+  function updateFreeSpaces(freeSpaces, placedBox, minDim) {
+    const nextSpaces = [];
+
+    for (let i = 0; i < freeSpaces.length; i++) {
+      const fs = freeSpaces[i];
+      if (!boxesOverlap(fs, placedBox)) {
+        nextSpaces.push(fs);
+        continue;
+      }
+
+      if (placedBox.x > fs.x) {
+        const nl = placedBox.x - fs.x;
+        if (nl >= minDim) nextSpaces.push({ x: fs.x, y: fs.y, z: fs.z, l: nl, w: fs.w, h: fs.h });
+      }
+      if (placedBox.x + placedBox.l < fs.x + fs.l) {
+        const nx = placedBox.x + placedBox.l;
+        const nl = (fs.x + fs.l) - nx;
+        if (nl >= minDim) nextSpaces.push({ x: nx, y: fs.y, z: fs.z, l: nl, w: fs.w, h: fs.h });
+      }
+      if (placedBox.y > fs.y) {
+        const nh = placedBox.y - fs.y;
+        if (nh >= minDim) nextSpaces.push({ x: fs.x, y: fs.y, z: fs.z, l: fs.l, w: fs.w, h: nh });
+      }
+      if (placedBox.y + placedBox.h < fs.y + fs.h) {
+        const ny = placedBox.y + placedBox.h;
+        const nh = (fs.y + fs.h) - ny;
+        if (nh >= minDim) nextSpaces.push({ x: fs.x, y: ny, z: fs.z, l: fs.l, w: fs.w, h: nh });
+      }
+      if (placedBox.z > fs.z) {
+        const nw = placedBox.z - fs.z;
+        if (nw >= minDim) nextSpaces.push({ x: fs.x, y: fs.y, z: fs.z, l: fs.l, w: nw, h: fs.h });
+      }
+      if (placedBox.z + placedBox.w < fs.z + fs.w) {
+        const nz = placedBox.z + placedBox.w;
+        const nw = (fs.z + fs.w) - nz;
+        if (nw >= minDim) nextSpaces.push({ x: fs.x, y: fs.y, z: nz, l: fs.l, w: nw, h: fs.h });
+      }
+    }
+
+    nextSpaces.sort((a, b) => (b.l * b.w * b.h) - (a.l * a.w * a.h));
+
+    const maximal = [];
+    for (let i = 0; i < nextSpaces.length; i++) {
+      const cand = nextSpaces[i];
+      let dominated = false;
+      for (let j = 0; j < maximal.length; j++) {
+        if (isContainedIn(cand, maximal[j])) {
+          dominated = true;
+          break;
+        }
+      }
+      if (!dominated) maximal.push(cand);
+    }
+
+    maximal.sort((a, b) => (a.x - b.x) || (a.y - b.y) || (a.z - b.z));
+    return maximal;
+  }
+
+  function executeSinglePackingPass(skuGroups, cL, cW, cH, strategyMode, minDim) {
+    let freeSpaces = [{ x: 0, y: 0, z: 0, l: cL, w: cW, h: cH }];
+    const packedBoxes = [];
+    const unpackedBoxes = [];
+
+    const pool = [];
+    for (let g = 0; g < skuGroups.length; g++) {
+      const grp = skuGroups[g];
+      const oris = getUniqueOrientations(grp.l, grp.w, grp.h);
+      for (let q = 0; q < grp.qty; q++) {
+        pool.push({
+          id: grp.startId + q,
+          name: grp.name,
+          l: grp.l,
+          w: grp.w,
+          h: grp.h,
+          color: grp.color,
+          volume: grp.unitVol,
+          orientations: oris
+        });
+      }
+    }
+
+    for (let bIdx = 0; bIdx < pool.length; bIdx++) {
+      const box = pool[bIdx];
+      const orientations = box.orientations;
+
+      let bestSpaceIdx = -1;
+      let bestOri = null;
+      let bestScore = Infinity;
+
+      for (let sIdx = 0; sIdx < freeSpaces.length; sIdx++) {
+        const fs = freeSpaces[sIdx];
+        if (fs.l * fs.w * fs.h < box.volume) continue;
+        if (bestSpaceIdx !== -1 && fs.x > freeSpaces[bestSpaceIdx].x + 80) break;
+
+        for (let oIdx = 0; oIdx < orientations.length; oIdx++) {
+          const ori = orientations[oIdx];
+          if (ori.l <= fs.l && ori.w <= fs.w && ori.h <= fs.h) {
+            let score = fs.x * 100000 + fs.y * 600 + fs.z * 50;
+
+            if (strategyMode === 0) {
+              score += (fs.w % ori.w) * 14 + (fs.h % ori.h) * 14 + ori.l * 2;
+            } else if (strategyMode === 1) {
+              score += ori.l * 28 + (fs.w - ori.w) * 4;
+            } else if (strategyMode === 2) {
+              score += Math.min(fs.w - ori.w, fs.h - ori.h) * 16 + ori.h * 5;
+            } else {
+              score += ori.h * 22 + (fs.w % ori.w) * 10;
+            }
+
+            if (score < bestScore) {
+              bestScore = score;
+              bestSpaceIdx = sIdx;
+              bestOri = ori;
+            }
+          }
+        }
+      }
+
+      if (bestSpaceIdx !== -1 && bestOri) {
+        const fs = freeSpaces[bestSpaceIdx];
+        const placed = {
+          id: box.id,
+          name: box.name,
+          color: box.color,
+          x: fs.x,
+          y: fs.y,
+          z: fs.z,
+          l: bestOri.l,
+          w: bestOri.w,
+          h: bestOri.h,
+          volume: box.volume
+        };
+
+        if (
+          placed.x >= 0 && placed.y >= 0 && placed.z >= 0 &&
+          placed.x + placed.l <= cL &&
+          placed.y + placed.h <= cH &&
+          placed.z + placed.w <= cW
+        ) {
+          packedBoxes.push(placed);
+          freeSpaces = updateFreeSpaces(freeSpaces, placed, minDim);
+        } else {
+          unpackedBoxes.push(box);
+        }
+      } else {
+        unpackedBoxes.push(box);
+      }
+    }
+
+    let packedVolume = 0;
+    for (let i = 0; i < packedBoxes.length; i++) packedVolume += packedBoxes[i].volume;
+    return { packedBoxes, unpackedBoxes, packedVolume };
+  }
+
+  window.runPackingAlgorithmAsync = async function () {
+    if (isPackingBusy) return;
+    if (!rawItemsData || rawItemsData.length === 0) {
+      showModal("No Cargo Data", "Please upload a CSV file first before running the packing algorithm.");
+      return;
+    }
+
+    await ensureLibraries();
+    initThreeJS();
+    stopPlayback();
+    isPackingBusy = true;
+
+    const btn = document.getElementById("run-pack-btn");
+    const btnIcon = document.getElementById("run-pack-icon");
+    const btnText = document.getElementById("run-pack-text");
+    const progWrap = document.getElementById("packing-progress-wrap");
+    const progBar = document.getElementById("packing-progress-bar");
+    const progLabel = document.getElementById("packing-progress-label");
+    const progPct = document.getElementById("packing-progress-pct");
+
+    btn.disabled = true;
+    btnIcon.className = "fa-solid fa-spinner fa-spin";
+    btnText.innerText = "Optimizing 3D Layout...";
+    progWrap.classList.remove("hidden");
+    document.getElementById("canvas-status-label").innerText = "Running AI Multi-Pass Packing...";
+
+    try {
+      const typeKey = document.getElementById("container-select").value;
+      const containerSpec = CONTAINERS[typeKey];
+
+      const cL = Math.round(containerSpec.l * 100);
+      const cW = Math.round(containerSpec.w * 100);
+      const cH = Math.round(containerSpec.h * 100);
+
+      let idCounter = 1;
+      let minDim = Infinity;
+      const skuGroups = rawItemsData.map((item) => {
+        const l = Math.round(item.l);
+        const w = Math.round(item.w);
+        const h = Math.round(item.h);
+        const qty = parseInt(item.qty, 10);
+        minDim = Math.min(minDim, l, w, h);
+        const grp = {
+          name: item.name,
+          l, w, h, qty,
+          color: item.color,
+          unitVol: l * w * h,
+          totalVol: l * w * h * qty,
+          maxEdge: Math.max(l, w, h),
+          footprint: Math.max(l * w, l * h, w * h),
+          startId: idCounter
+        };
+        idCounter += qty;
+        return grp;
+      });
+
+      const totalUnits = skuGroups.reduce((s, g) => s + g.qty, 0);
+
+      const passes = [
+        { label: "SKU Batch Wall (Harmonic)", order: [...skuGroups].sort((a, b) => b.totalVol - a.totalVol), mode: 0 },
+        { label: "SKU Batch Wall (Slim-X)", order: [...skuGroups].sort((a, b) => b.totalVol - a.totalVol), mode: 1 },
+        { label: "Unit Volume Desc (Harmonic)", order: [...skuGroups].sort((a, b) => b.unitVol - a.unitVol), mode: 0 },
+        { label: "Longest Edge Desc (BSSF)", order: [...skuGroups].sort((a, b) => b.maxEdge - a.maxEdge), mode: 2 },
+        { label: "Footprint Desc (Flat Layer)", order: [...skuGroups].sort((a, b) => b.footprint - a.footprint), mode: 3 },
+        { label: "Randomized Heuristic #1", order: [...skuGroups].sort(() => Math.random() - 0.5), mode: 0 },
+        { label: "Randomized Heuristic #2", order: [...skuGroups].sort(() => Math.random() - 0.5), mode: 1 },
+        { label: "Randomized Heuristic #3", order: [...skuGroups].sort(() => Math.random() - 0.5), mode: 2 }
+      ];
+
+      let bestPass = null;
+
+      for (let p = 0; p < passes.length; p++) {
+        const pct = Math.round(((p + 1) / passes.length) * 100);
+        progLabel.innerText = `Pass ${p + 1}/${passes.length}: ${passes[p].label}`;
+        progPct.innerText = `${pct}%`;
+        progBar.style.width = `${pct}%`;
+
+        await new Promise((resolve) => setTimeout(resolve, 16));
+
+        const res = executeSinglePackingPass(passes[p].order, cL, cW, cH, passes[p].mode, minDim);
+        if (
+          !bestPass ||
+          res.packedVolume > bestPass.packedVolume ||
+          (res.packedVolume === bestPass.packedVolume && res.packedBoxes.length > bestPass.packedBoxes.length)
+        ) {
+          bestPass = res;
+        }
+
+        if (bestPass.packedBoxes.length === totalUnits) {
+          progLabel.innerText = `100% Fit achieved on Pass ${p + 1}!`;
+          progPct.innerText = "100%";
+          progBar.style.width = "100%";
+          break;
+        }
+      }
+
+      const sortedPacked = bestPass.packedBoxes.sort((a, b) => {
+        if (a.x !== b.x) return a.x - b.x;
+        if (a.y !== b.y) return a.y - b.y;
+        return a.z - b.z;
+      });
+
+      sortedPacked.forEach((box, idx) => {
+        box.orderNum = idx + 1;
+      });
+
+      packedResult = {
+        containerSpec,
+        cL, cW, cH,
+        packedBoxes: sortedPacked,
+        unpackedBoxes: bestPass.unpackedBoxes,
+        steps: [],
+        totalVolume: (cL * cW * cH) / 1000000,
+        packedVolume: bestPass.packedVolume / 1000000
+      };
+
+      initVisualMeshes();
+      rebuildLoadingSteps(true);
+      updateStatsUI();
+    } catch (err) {
+      showModal("Packing Error", "An unexpected error occurred during 3D packing: " + err.message);
+    } finally {
+      isPackingBusy = false;
+      btn.disabled = false;
+      btnIcon.className = "fa-solid fa-wand-magic-sparkles";
+      btnText.innerText = "Run AI Multi-Pass Packing";
+      setTimeout(() => progWrap.classList.add("hidden"), 600);
     }
   };
 
-  document.addEventListener("DOMContentLoaded", () => {
-    el("p3dContainerSelect").addEventListener("change", () => {
-      if (!sceneInitialized) return;
-      buildContainerWireframe();
-      if (cargoItems.length > 0) runMultiPassPacking();
+  /* ------------------------------------------------------------------------
+     3D MESH CREATION & STEP PLAYBACK CONTROLS
+     ------------------------------------------------------------------------ */
+  function getBoxGeometry(l, h, w) {
+    const key = `${l}_${h}_${w}`;
+    if (!geoCache.has(key)) {
+      const geom = new THREE.BoxGeometry(l / 100, h / 100, w / 100);
+      geoCache.set(key, geom);
+      edgeGeoCache.set(key, new THREE.EdgesGeometry(geom));
+    }
+    return { geom: geoCache.get(key), edgeGeom: edgeGeoCache.get(key) };
+  }
+
+  function getBoxMaterials(colorHex) {
+    if (!normalMatCache.has(colorHex)) {
+      normalMatCache.set(colorHex, new THREE.MeshStandardMaterial({
+        color: colorHex,
+        roughness: 0.48,
+        metalness: 0.06
+      }));
+      highlightMatCache.set(colorHex, new THREE.MeshStandardMaterial({
+        color: colorHex,
+        emissive: new THREE.Color(0xfef08a),
+        emissiveIntensity: 0.32,
+        roughness: 0.3,
+        metalness: 0.1
+      }));
+    }
+    return {
+      normal: normalMatCache.get(colorHex),
+      highlight: highlightMatCache.get(colorHex)
+    };
+  }
+
+  function initVisualMeshes() {
+    boxesMeshGroup.clear();
+    allBoxMeshes = [];
+
+    if (!packedResult || packedResult.packedBoxes.length === 0) return;
+
+    packedResult.packedBoxes.forEach((box) => {
+      const { geom, edgeGeom } = getBoxGeometry(box.l, box.h, box.w);
+      const mats = getBoxMaterials(box.color);
+
+      const mesh = new THREE.Mesh(geom, mats.normal);
+      mesh.position.set(
+        (box.x + box.l / 2) / 100,
+        (box.y + box.h / 2) / 100,
+        (box.z + box.w / 2) / 100
+      );
+
+      const wireframe = new THREE.LineSegments(edgeGeom, normalEdgeMat);
+      mesh.add(wireframe);
+
+      mesh.userData = {
+        orderNum: box.orderNum,
+        stepIndex: 1,
+        boxName: box.name,
+        color: box.color,
+        l: box.l,
+        w: box.w,
+        h: box.h,
+        x: box.x,
+        y: box.y,
+        z: box.z,
+        wireframe: wireframe,
+        normalMat: mats.normal,
+        highlightMat: mats.highlight
+      };
+
+      boxesMeshGroup.add(mesh);
+      allBoxMeshes.push(mesh);
     });
+  }
 
-    el("p3dCsvInput").addEventListener("change", (e) => {
-      handleCsvUpload(e.target.files[0]);
-      e.target.value = "";
-    });
+  window.onStepModeChange = function () {
+    const mode = document.getElementById("step-mode-select").value;
+    const batchWrap = document.getElementById("batch-size-wrap");
+    const batchInput = document.getElementById("batch-size-input");
 
-    el("p3dTemplateBtn").addEventListener("click", downloadTemplateCsv);
-    el("p3dImportCalcBtn").addEventListener("click", () => window.Planner3D.importFromCalculator());
-    el("p3dRunBtn").addEventListener("click", runMultiPassPacking);
-    el("p3dExportTallyBtn").addEventListener("click", exportTallySheetCsv);
+    if (mode === "single") {
+      batchWrap.classList.add("opacity-40", "pointer-events-none");
+      batchInput.value = 1;
+    } else if (mode === "batch") {
+      batchWrap.classList.remove("opacity-40", "pointer-events-none");
+      if (parseInt(batchInput.value, 10) <= 1) batchInput.value = 10;
+    } else {
+      batchWrap.classList.add("opacity-40", "pointer-events-none");
+    }
 
-    el("p3dStepMode").addEventListener("change", () => {
+    if (packedResult) {
       stopPlayback();
       rebuildLoadingSteps(false);
-    });
-    el("p3dBatchSize").addEventListener("input", () => {
-      stopPlayback();
-      rebuildLoadingSteps(false);
-    });
-    el("p3dStepSlider").addEventListener("input", (e) => {
-      stopPlayback();
-      applyStepView(parseInt(e.target.value, 10));
-    });
+    }
+  };
 
-    el("p3dResetStepBtn").addEventListener("click", () => { stopPlayback(); applyStepView(0); });
-    el("p3dPrevBtn").addEventListener("click", () => { stopPlayback(); applyStepView(currentStep - 1); });
-    el("p3dNextBtn").addEventListener("click", () => { stopPlayback(); applyStepView(currentStep + 1); });
-    el("p3dPlayBtn").addEventListener("click", togglePlayback);
-    el("p3dSpeedSelect").addEventListener("change", () => {
-      if (isPlaying) {
-        stopPlayback();
-        togglePlayback();
+  window.onBatchSizeInput = function () {
+    if (!packedResult) return;
+    const mode = document.getElementById("step-mode-select").value;
+    if (mode !== "batch") return;
+    stopPlayback();
+    rebuildLoadingSteps(false);
+  };
+
+  function rebuildLoadingSteps(showFullAfter = false) {
+    if (!packedResult || packedResult.packedBoxes.length === 0) return;
+
+    const mode = document.getElementById("step-mode-select").value;
+    const boxes = packedResult.packedBoxes;
+    const steps = [];
+
+    if (mode === "single") {
+      for (let i = 0; i < boxes.length; i++) {
+        steps.push([boxes[i]]);
+      }
+    } else if (mode === "batch") {
+      let n = parseInt(document.getElementById("batch-size-input").value, 10);
+      if (isNaN(n) || n < 1) n = 1;
+      for (let i = 0; i < boxes.length; i += n) {
+        steps.push(boxes.slice(i, i + n));
+      }
+    } else {
+      let currentBatch = [];
+      let currentWall = Math.floor(boxes[0].x / 60);
+      for (let i = 0; i < boxes.length; i++) {
+        const boxWall = Math.floor(boxes[i].x / 60);
+        if (boxWall !== currentWall || currentBatch.length >= 35) {
+          if (currentBatch.length > 0) {
+            steps.push(currentBatch);
+            currentBatch = [];
+          }
+          currentWall = boxWall;
+        }
+        currentBatch.push(boxes[i]);
+      }
+      if (currentBatch.length > 0) steps.push(currentBatch);
+    }
+
+    packedResult.steps = steps;
+
+    const orderToStep = new Int32Array(boxes.length + 1);
+    steps.forEach((stepArr, idx) => {
+      const stepNum = idx + 1;
+      for (let j = 0; j < stepArr.length; j++) {
+        orderToStep[stepArr[j].orderNum] = stepNum;
       }
     });
-    el("p3dFullViewBtn").addEventListener("click", () => {
-      stopPlayback();
-      applyStepView(loadingSteps.length);
+
+    for (let i = 0; i < allBoxMeshes.length; i++) {
+      const mesh = allBoxMeshes[i];
+      mesh.userData.stepIndex = orderToStep[mesh.userData.orderNum];
+    }
+
+    const slider = document.getElementById("step-slider");
+    slider.min = 0;
+    slider.max = steps.length;
+    document.getElementById("slider-max-label").innerText = steps.length;
+
+    if (showFullAfter) {
+      currentStepIndex = steps.length;
+      applyStepVisuals(false);
+    } else {
+      currentStepIndex = Math.min(Math.max(1, currentStepIndex), steps.length);
+      applyStepVisuals(true);
+    }
+  }
+
+  function updateStatsUI() {
+    if (!packedResult) return;
+
+    const cVol = packedResult.totalVolume;
+    const pVol = packedResult.packedVolume;
+    const eff = Math.min(100, (pVol / cVol) * 100);
+
+    document.getElementById("stat-container-vol").innerText = `${cVol.toFixed(2)} CBM`;
+    document.getElementById("stat-packed-vol").innerText = `${pVol.toFixed(2)} CBM`;
+    document.getElementById("stat-efficiency").innerText = `${eff.toFixed(1)}%`;
+    document.getElementById("efficiency-bar").style.width = `${eff.toFixed(1)}%`;
+
+    const packedCount = packedResult.packedBoxes.length;
+    const totalUnits = packedCount + packedResult.unpackedBoxes.length;
+    document.getElementById("stat-packed-units").innerText = `${packedCount} / ${totalUnits}`;
+
+    const summaryEl = document.getElementById("packing-summary-text");
+    if (packedResult.unpackedBoxes.length === 0) {
+      summaryEl.className = "text-[11px] text-emerald-400 font-medium leading-snug";
+      summaryEl.innerText = `✓ 100% Fit! All ${packedCount} cartons (${pVol.toFixed(2)} CBM) fit inside ${packedResult.containerSpec.name}.`;
+    } else {
+      summaryEl.className = "text-[11px] text-amber-400 font-medium leading-snug";
+      summaryEl.innerText = `Packed ${packedCount} of ${totalUnits} cartons (${pVol.toFixed(2)} CBM). ${packedResult.unpackedBoxes.length} cartons could not fit.`;
+    }
+  }
+
+  function applyStepVisuals(highlightActiveStep = true) {
+    if (!packedResult || packedResult.steps.length === 0) return;
+
+    const totalSteps = packedResult.steps.length;
+    const totalCartons = packedResult.packedBoxes.length;
+    currentStepIndex = Math.max(0, Math.min(currentStepIndex, totalSteps));
+
+    document.getElementById("step-slider").value = currentStepIndex;
+
+    for (let i = 0; i < allBoxMeshes.length; i++) {
+      const mesh = allBoxMeshes[i];
+      const sIdx = mesh.userData.stepIndex;
+
+      if (sIdx <= currentStepIndex) {
+        mesh.visible = true;
+        if (highlightActiveStep && sIdx === currentStepIndex) {
+          mesh.material = mesh.userData.highlightMat;
+          mesh.userData.wireframe.material = highlightEdgeMat;
+        } else {
+          mesh.material = mesh.userData.normalMat;
+          mesh.userData.wireframe.material = normalEdgeMat;
+        }
+      } else {
+        mesh.visible = false;
+      }
+    }
+
+    const titleEl = document.getElementById("step-instruction-title");
+    const descEl = document.getElementById("step-instruction-desc");
+    const statusEl = document.getElementById("canvas-status-label");
+
+    if (currentStepIndex === 0) {
+      titleEl.innerText = `Step 0 of ${totalSteps} (0 / ${totalCartons} Cartons)`;
+      descEl.innerText = `Empty ${packedResult.containerSpec.name} — Press Next or Play to begin loading from the Back Wall.`;
+      statusEl.innerText = `Empty Container (Step 0 / ${totalSteps})`;
+      return;
+    }
+
+    const activeBatch = packedResult.steps[currentStepIndex - 1];
+    const firstNum = activeBatch[0].orderNum;
+    const lastNum = activeBatch[activeBatch.length - 1].orderNum;
+    const rangeText = firstNum === lastNum
+      ? `Carton ${firstNum} / ${totalCartons}`
+      : `Cartons ${firstNum}–${lastNum} / ${totalCartons}`;
+
+    const grouped = new Map();
+    activeBatch.forEach((b) => {
+      const key = `${b.name}__${b.l}x${b.w}x${b.h}`;
+      if (!grouped.has(key)) {
+        grouped.set(key, { name: b.name, dims: `${b.l}×${b.w}×${b.h} cm`, count: 0 });
+      }
+      grouped.get(key).count++;
     });
 
-    document.querySelectorAll("[data-cam]").forEach((btn) => {
-      btn.addEventListener("click", () => setCameraPreset(btn.getAttribute("data-cam")));
+    const descParts = [];
+    grouped.forEach((v) => descParts.push(`${v.count}x ${v.name} [${v.dims}]`));
+
+    if (!highlightActiveStep && currentStepIndex === totalSteps) {
+      titleEl.innerText = `Full Container View (${totalCartons} Cartons • ${totalSteps} Steps)`;
+      descEl.innerText = `All ${totalCartons} packed cartons shown. Use Prev, Next, or the Timeline Slider to inspect individual steps.`;
+      statusEl.innerText = `Full Container (${totalCartons} cartons)`;
+    } else {
+      titleEl.innerText = `Step ${currentStepIndex} of ${totalSteps} (${rangeText})`;
+      descEl.innerText = `Load: ${descParts.join(", ")}`;
+      statusEl.innerText = `Step ${currentStepIndex} / ${totalSteps} (${lastNum}/${totalCartons} cartons)`;
+    }
+  }
+
+  window.onSliderScrub = function (val) {
+    if (!packedResult) return;
+    stopPlayback();
+    currentStepIndex = parseInt(val, 10);
+    applyStepVisuals(true);
+  };
+
+  window.stepReset = function () {
+    if (!packedResult) return;
+    stopPlayback();
+    currentStepIndex = 0;
+    applyStepVisuals(true);
+  };
+
+  window.stepPrev = function () {
+    if (!packedResult) return;
+    stopPlayback();
+    if (currentStepIndex > 0) {
+      currentStepIndex--;
+      applyStepVisuals(true);
+    }
+  };
+
+  window.stepNext = function () {
+    if (!packedResult) return;
+    stopPlayback();
+    if (currentStepIndex < packedResult.steps.length) {
+      currentStepIndex++;
+      applyStepVisuals(true);
+    }
+  };
+
+  window.showFullContainer = function () {
+    if (!packedResult || packedResult.steps.length === 0) return;
+    stopPlayback();
+    currentStepIndex = packedResult.steps.length;
+    applyStepVisuals(false);
+  };
+
+  function getPlayDelayMs() {
+    const speed = parseFloat(document.getElementById("speed-select").value) || 1;
+    const mode = document.getElementById("step-mode-select").value;
+    const baseMs = mode === "single" ? 350 : 900;
+    return Math.max(30, Math.round(baseMs / speed));
+  }
+
+  window.onSpeedChange = function () {
+    if (isPlaying) {
+      clearInterval(playTimer);
+      playTimer = setInterval(advancePlaybackTick, getPlayDelayMs());
+    }
+  };
+
+  window.togglePlayPause = function () {
+    if (!packedResult || packedResult.steps.length === 0) {
+      showModal("Notice", "Upload a CSV and run packing first to play the loading sequence.");
+      return;
+    }
+    if (isPlaying) stopPlayback();
+    else startPlayback();
+  };
+
+  function startPlayback() {
+    if (currentStepIndex >= packedResult.steps.length) {
+      currentStepIndex = 0;
+      applyStepVisuals(true);
+    }
+    isPlaying = true;
+    document.getElementById("play-icon").className = "fa-solid fa-pause";
+    document.getElementById("play-text").innerText = "Pause";
+    playTimer = setInterval(advancePlaybackTick, getPlayDelayMs());
+  }
+
+  function advancePlaybackTick() {
+    if (!packedResult || currentStepIndex >= packedResult.steps.length) {
+      stopPlayback();
+      return;
+    }
+    currentStepIndex++;
+    applyStepVisuals(true);
+  }
+
+  function stopPlayback() {
+    isPlaying = false;
+    if (playTimer) {
+      clearInterval(playTimer);
+      playTimer = null;
+    }
+    const icon = document.getElementById("play-icon");
+    const txt = document.getElementById("play-text");
+    if (icon) icon.className = "fa-solid fa-play";
+    if (txt) txt.innerText = "Play";
+  }
+
+  /* ------------------------------------------------------------------------
+     SYNCED WAREHOUSE TALLY SHEET CSV EXPORT
+     ------------------------------------------------------------------------ */
+  function describeLoadPosition(box, cL, cH) {
+    const xRatio = (box.x + box.l / 2) / cL;
+    const yRatio = (box.y + box.h / 2) / cH;
+
+    const depthZone = xRatio < 0.33 ? "Back" : (xRatio < 0.67 ? "Mid" : "Front");
+    const heightZone = yRatio < 0.33 ? "Floor" : (yRatio < 0.67 ? "Mid-Level" : "Top");
+    return `${depthZone} / ${heightZone}`;
+  }
+
+  window.downloadTallySheet = function () {
+    if (!packedResult || packedResult.steps.length === 0) {
+      showModal("No Packed Data", "Please upload a CSV file and run packing before exporting the Tally Sheet.");
+      return;
+    }
+
+    const mode = document.getElementById("step-mode-select").value;
+    const modeLabel = mode === "single"
+      ? "CartonByCarton"
+      : (mode === "batch" ? `Batch_${document.getElementById("batch-size-input").value}` : "AutoWall");
+
+    let csv = "Step #,Carton Range,Item Name,Dimensions (cm),Qty in Step,Load Position,Cumulative Cartons\n";
+    let cumulative = 0;
+
+    packedResult.steps.forEach((stepArr, sIdx) => {
+      const stepNum = sIdx + 1;
+      const firstNum = stepArr[0].orderNum;
+      const lastNum = stepArr[stepArr.length - 1].orderNum;
+      const rangeStr = firstNum === lastNum ? `#${firstNum}` : `#${firstNum}-#${lastNum}`;
+
+      const groups = new Map();
+      stepArr.forEach((box) => {
+        const pos = describeLoadPosition(box, packedResult.cL, packedResult.cH);
+        const dims = `${box.l}x${box.w}x${box.h}`;
+        const key = `${box.name}|${dims}|${pos}`;
+        if (!groups.has(key)) {
+          groups.set(key, { name: box.name, dims, pos, qty: 0 });
+        }
+        groups.get(key).qty++;
+      });
+
+      groups.forEach((g) => {
+        cumulative += g.qty;
+        const safeName = g.name.replace(/"/g, '""');
+        csv += `Step ${stepNum},"${rangeStr}","${safeName}","${g.dims}",${g.qty},"${g.pos}",${cumulative}\n`;
+      });
+    });
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `CargoPack_TallySheet_${modeLabel}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  /* ------------------------------------------------------------------------
+     LIFECYCLE HOOKS
+     ------------------------------------------------------------------------ */
+  window.Planner3D = {
+    onOpen: async () => {
+      await ensureLibraries();
+      initThreeJS();
+      updateContainerInfoDisplay();
+      setTimeout(onWindowResize, 50);
+    }
+  };
+
+  window.addEventListener("DOMContentLoaded", () => {
+    updateContainerInfoDisplay();
+    window.addEventListener("resize", onWindowResize);
+
+    document.getElementById("container-select").addEventListener("change", () => {
+      updateContainerInfoDisplay();
+      updateContainerWireframe();
+      if (rawItemsData.length > 0 && !isPackingBusy) {
+        runPackingAlgorithmAsync();
+      }
+    });
+
+    const dz = document.getElementById("csv-dropzone");
+    dz.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dz.classList.add("border-indigo-400", "bg-indigo-950/30");
+    });
+    dz.addEventListener("dragleave", () => {
+      dz.classList.remove("border-indigo-400", "bg-indigo-950/30");
+    });
+    dz.addEventListener("drop", () => {
+      dz.classList.remove("border-indigo-400", "bg-indigo-950/30");
     });
   });
 })();

@@ -1,12 +1,27 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Export Packing, CBM Calculator &amp; 3D Container Planner</title>
+  <title>Export Packing, CBM Calculator &amp; CargoPack 3D Pro</title>
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Tailwind CSS (Preflight disabled so Calculator & Login styles stay 100% intact) -->
+  <script>
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = { corePlugins: { preflight: false } };
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Custom Stylesheet -->
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body class="h-full">
 
   <!-- ========================================================================
        VIEW 0: LOGIN GATE
@@ -67,7 +82,7 @@
           </div>
           <div>
             <h1>Automatic Packing &amp; CBM Calculator</h1>
-            <p>Home Decor Export Merchandising (Metal, Wood, Glass &amp; Mix)</p>
+            <p>Home Decor Export Merchandising (Iron/Aluminium Trays, Bowls &amp; Wood)</p>
           </div>
         </div>
 
@@ -122,20 +137,23 @@
             <div class="std-section">
               <h4>Material Cushioning (cm / dim)</h4>
               <div class="std-field">
-                <label for="stdCushMetal">Metal (Poly + Bubble)</label>
-                <input type="number" id="stdCushMetal" step="0.1" min="0" />
+                <label for="stdCushPowder">Powder-Coated Metal (Poly+Bubble)</label>
+                <input type="number" id="stdCushPowder" step="0.1" min="0" />
               </div>
               <div class="std-field">
-                <label for="stdCushWood">Wood (EPE Foam + Bubble)</label>
+                <label for="stdCushEnamel">Enamelled Metal (Paper+Bubble)</label>
+                <input type="number" id="stdCushEnamel" step="0.1" min="0" />
+              </div>
+              <div class="std-field">
+                <label for="stdCushWood">Wooden Trays (EPE Foam+Bubble)</label>
                 <input type="number" id="stdCushWood" step="0.1" min="0" />
               </div>
               <div class="std-field">
-                <label for="stdCushGlass">Glass / Fragile (Thermocol)</label>
-                <input type="number" id="stdCushGlass" step="0.1" min="0" />
-              </div>
-              <div class="std-field">
-                <label for="stdCushMix">Mix Decor (Foam + Bubble)</label>
-                <input type="number" id="stdCushMix" step="0.1" min="0" />
+                <label for="stdCushMix">Mix / Glass (Foam / Thermocol)</label>
+                <div style="display:flex; gap:4px;">
+                  <input type="number" id="stdCushMix" step="0.1" min="0" style="width:52px" title="Mix Decor (cm)" />
+                  <input type="number" id="stdCushGlass" step="0.1" min="0" style="width:52px" title="Glass/Fragile (cm)" />
+                </div>
               </div>
             </div>
 
@@ -158,25 +176,25 @@
             <div class="std-section">
               <h4>Board GSM &amp; Packing Wt %</h4>
               <div class="std-field">
-                <label for="stdGsm5">5-Ply Board GSM</label>
-                <input type="number" id="stdGsm5" step="10" min="200" />
-              </div>
-              <div class="std-field">
-                <label for="stdGsm7">7-Ply Board GSM</label>
-                <input type="number" id="stdGsm7" step="10" min="300" />
-              </div>
-              <div class="std-field">
-                <label for="stdWtMetal">Metal / Wood Cush. Wt (%)</label>
+                <label for="stdGsm5">5-Ply / 7-Ply GSM</label>
                 <div style="display:flex; gap:4px;">
-                  <input type="number" id="stdWtMetal" step="0.5" min="0" style="width:52px" title="Metal %" />
-                  <input type="number" id="stdWtWood" step="0.5" min="0" style="width:52px" title="Wood %" />
+                  <input type="number" id="stdGsm5" step="10" min="200" style="width:62px" title="5-Ply GSM" />
+                  <input type="number" id="stdGsm7" step="10" min="300" style="width:62px" title="7-Ply GSM" />
                 </div>
               </div>
               <div class="std-field">
-                <label for="stdWtGlass">Glass / Mix Cush. Wt (%)</label>
+                <label for="stdWtPowder">Powder / Enamel Wt (%)</label>
                 <div style="display:flex; gap:4px;">
-                  <input type="number" id="stdWtGlass" step="0.5" min="0" style="width:52px" title="Glass %" />
-                  <input type="number" id="stdWtMix" step="0.5" min="0" style="width:52px" title="Mix %" />
+                  <input type="number" id="stdWtPowder" step="0.5" min="0" style="width:52px" title="Powder-Coated %" />
+                  <input type="number" id="stdWtEnamel" step="0.5" min="0" style="width:52px" title="Enamelled %" />
+                </div>
+              </div>
+              <div class="std-field">
+                <label for="stdWtWood">Wood / Mix / Glass Wt (%)</label>
+                <div style="display:flex; gap:4px;">
+                  <input type="number" id="stdWtWood" step="0.5" min="0" style="width:44px" title="Wood %" />
+                  <input type="number" id="stdWtMix" step="0.5" min="0" style="width:44px" title="Mix %" />
+                  <input type="number" id="stdWtGlass" step="0.5" min="0" style="width:44px" title="Glass %" />
                 </div>
               </div>
             </div>
@@ -199,7 +217,7 @@
           <div class="card-body">
             <div class="form-group">
               <label class="form-label" for="itemCode">Product Name / Item Code</label>
-              <input type="text" id="itemCode" class="form-input" placeholder="e.g., HD-MT-1042 Brass Lantern" value="HD-MT-1042 Brass Lantern" />
+              <input type="text" id="itemCode" class="form-input" placeholder="e.g., HD-PC-1042 Powder-Coated Iron Tray" value="HD-PC-1042 Powder-Coated Iron Tray" />
             </div>
 
             <div class="form-group">
@@ -209,15 +227,15 @@
               </label>
               <div class="grid-3">
                 <div>
-                  <input type="number" id="prodL" class="form-input" placeholder="Length" step="0.1" min="0.1" value="8" />
+                  <input type="number" id="prodL" class="form-input" placeholder="Length" step="0.1" min="0.1" value="14" />
                   <div class="helper-text">Length (L)</div>
                 </div>
                 <div>
-                  <input type="number" id="prodW" class="form-input" placeholder="Width" step="0.1" min="0.1" value="8" />
+                  <input type="number" id="prodW" class="form-input" placeholder="Width" step="0.1" min="0.1" value="10" />
                   <div class="helper-text">Width (W)</div>
                 </div>
                 <div>
-                  <input type="number" id="prodH" class="form-input" placeholder="Height" step="0.1" min="0.1" value="12" />
+                  <input type="number" id="prodH" class="form-input" placeholder="Height" step="0.1" min="0.1" value="2" />
                   <div class="helper-text">Height (H)</div>
                 </div>
               </div>
@@ -226,16 +244,17 @@
             <div class="grid-2">
               <div class="form-group">
                 <label class="form-label" for="prodWt">Product Net Weight (kg / pc)</label>
-                <input type="number" id="prodWt" class="form-input" placeholder="e.g., 2.2" step="0.05" min="0.01" value="2.2" />
+                <input type="number" id="prodWt" class="form-input" placeholder="e.g., 1.35" step="0.05" min="0.01" value="1.35" />
               </div>
 
               <div class="form-group">
-                <label class="form-label" for="materialType">Material Type</label>
+                <label class="form-label" for="materialType">Material &amp; Finish</label>
                 <select id="materialType" class="form-select">
-                  <option value="metal">Metal (Polybag + Bubble)</option>
-                  <option value="wood">Wood (EPE Foam + Bubble)</option>
-                  <option value="glass">Glass / Fragile (Thermocol)</option>
-                  <option value="mix">Mix Decor (Foam + Bubble)</option>
+                  <option value="powder" selected>Iron / Alum — Powder Coated</option>
+                  <option value="enamel">Iron / Alum — Enamelled</option>
+                  <option value="wood">Wooden Trays / Decor</option>
+                  <option value="mix">Mix Decor (Metal + Wood)</option>
+                  <option value="glass">Glass / Fragile</option>
                 </select>
               </div>
             </div>
@@ -250,8 +269,8 @@
 
             <label class="toggle-row" for="useInnerBox">
               <div>
-                <span>Use 5-Ply Inner Box</span>
-                <small>Uncheck for direct packing into 7-Ply Master Carton</small>
+                <span>Use 5-Ply Individual Inner Box</span>
+                <small>Each tray/bowl packed in separate 5-ply box inside 7-ply master</small>
               </div>
               <div class="switch">
                 <input type="checkbox" id="useInnerBox" checked />
@@ -265,7 +284,7 @@
                 <span style="font-weight:500; color:var(--text-light);">Target: 15–20 kg</span>
               </label>
               <div class="pcs-row">
-                <input type="number" id="pcsPerMaster" class="form-input" min="1" max="500" step="1" value="6" />
+                <input type="number" id="pcsPerMaster" class="form-input" min="1" max="500" step="1" value="8" />
                 <button type="button" class="btn btn-teal" id="btnAutoSuggest">⚡ Auto-Suggest Pcs</button>
               </div>
 
@@ -275,12 +294,12 @@
                     <input type="checkbox" id="manualLayoutToggle" />
                     Manual Master Arrangement (L × W × H pcs)
                   </label>
-                  <span id="autoLayoutHint" style="font-size:0.76rem; color:var(--teal); font-weight:700;">Auto: 3 × 2 × 1</span>
+                  <span id="autoLayoutHint" style="font-size:0.76rem; color:var(--teal); font-weight:700;">Auto: 1 × 2 × 4</span>
                 </div>
                 <div class="grid-3" id="manualLayoutInputs" style="margin-top:8px; display:none;">
-                  <input type="number" id="layL" class="form-input" min="1" value="3" placeholder="L pcs" />
+                  <input type="number" id="layL" class="form-input" min="1" value="1" placeholder="L pcs" />
                   <input type="number" id="layW" class="form-input" min="1" value="2" placeholder="W pcs" />
-                  <input type="number" id="layH" class="form-input" min="1" value="1" placeholder="H pcs" />
+                  <input type="number" id="layH" class="form-input" min="1" value="4" placeholder="H pcs" />
                 </div>
               </div>
             </div>
@@ -340,7 +359,7 @@
             <div class="metric-box">
               <div class="metric-label">
                 <span>Estimated Master Gross Weight</span>
-                <span id="outPcsSummary" style="color:var(--text-muted);">6 pcs / ctn</span>
+                <span id="outPcsSummary" style="color:var(--text-muted);">8 pcs / ctn</span>
               </div>
               <div class="metric-primary" style="font-size:1.35rem;" id="outGrossWt">0.00 kg</div>
               <div class="wt-breakdown">
@@ -427,185 +446,301 @@
   </div>
 
   <!-- ========================================================================
-       VIEW 2: CARGOPACK 3D PRO (CONTAINER STUFFING PLANNER)
+       VIEW 2: CARGOPACK 3D PRO v3.0 (EXACT ORIGINAL 3D CONTAINER PLANNER UI)
        ======================================================================== -->
-  <div id="planner3dView" class="planner-view" style="display:none;">
-    <!-- Left Control Sidebar -->
-    <aside class="p3d-sidebar">
-      <div class="p3d-top-nav">
-        <button type="button" class="p3d-back-btn" id="btnBackToCalc">← Back to Calculator</button>
-        <button type="button" class="p3d-logout-btn" id="btnLogout3D">Logout</button>
-      </div>
+  <div id="planner3dView" class="h-full bg-slate-950 text-slate-100 overflow-hidden flex flex-col lg:flex-row" style="display:none;">
 
-      <div class="p3d-brand">
-        <div class="p3d-brand-icon">📦</div>
-        <div>
-          <h2>CargoPack 3D Pro</h2>
-          <span>Multi-Pass Container Stuffing</span>
+    <!-- Custom Modal Notification (No native alert/confirm) -->
+    <div id="modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+        <div class="flex items-center space-x-3 mb-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
+            <i class="fa-solid fa-circle-info"></i>
+          </div>
+          <h3 id="modal-title" class="text-base font-bold text-white">Notice</h3>
+        </div>
+        <p id="modal-message" class="text-slate-300 text-sm leading-relaxed mb-6"></p>
+        <div class="flex justify-end">
+          <button type="button" onclick="closeModal()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition cursor-pointer">OK</button>
         </div>
       </div>
+    </div>
 
-      <div class="p3d-scroll">
-        <!-- 1. Container Type -->
-        <div class="p3d-section">
-          <label class="p3d-label" for="p3dContainerSelect">1. Container Type</label>
-          <select id="p3dContainerSelect" class="p3d-select">
-            <option value="20ft">20' Standard (5.90m × 2.35m × 2.39m — 33.1 CBM)</option>
-            <option value="40ft">40' Standard (12.03m × 2.35m × 2.39m — 67.6 CBM)</option>
-            <option value="40hc" selected>40' High Cube (12.03m × 2.35m × 2.69m — 76.0 CBM)</option>
+    <!-- LEFT SIDEBAR: Controls, CSV Upload, Cargo Table, Stats -->
+    <aside class="w-full lg:w-[370px] xl:w-[390px] bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col max-h-[45vh] lg:max-h-full lg:h-full z-20 shadow-2xl shrink-0">
+      <!-- Navigation Strip (Back to CBM Calculator & Logout) -->
+      <div class="px-3.5 py-2 bg-slate-950 border-b border-slate-800/90 flex items-center justify-between shrink-0">
+        <button type="button" id="btnBackToCalc" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 hover:text-white rounded-lg text-[11px] font-semibold flex items-center space-x-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Back to Calculator</span>
+        </button>
+        <button type="button" id="btnLogout3D" class="px-2.5 py-1 bg-transparent hover:bg-rose-950/60 border border-slate-800 hover:border-rose-700/60 text-slate-400 hover:text-rose-300 rounded-lg text-[11px] font-medium transition cursor-pointer">
+          Logout
+        </button>
+      </div>
+
+      <!-- Brand Header -->
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60 shrink-0">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/30">
+            <i class="fa-solid fa-cubes"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-sm sm:text-base tracking-tight text-white leading-tight">CargoPack 3D Pro</h1>
+            <p class="text-[10px] text-slate-400">Container Stuffing &amp; Tally Planner</p>
+          </div>
+        </div>
+        <span class="text-[11px] px-2.5 py-1 bg-indigo-950/90 text-indigo-300 border border-indigo-800/60 rounded-lg font-mono font-semibold">v3.0</span>
+      </div>
+
+      <!-- Scrollable Sidebar Body -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- 1. Container Type Selector -->
+        <div class="space-y-1.5">
+          <label for="container-select" class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span>1. Container Type</span>
+            <span id="container-dims-hint" class="font-mono text-[10px] text-indigo-400">12.03 × 2.35 × 2.69 m</span>
+          </label>
+          <select id="container-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500 transition cursor-pointer">
+            <option value="20ft">20' Standard — 33.14 CBM (5.90 × 2.35 × 2.39m)</option>
+            <option value="40ft">40' Standard — 67.57 CBM (12.03 × 2.35 × 2.39m)</option>
+            <option value="40hc" selected>40' High Cube — 76.05 CBM (12.03 × 2.35 × 2.69m)</option>
           </select>
         </div>
 
-        <!-- 2. Cargo Data Source -->
-        <div class="p3d-section">
-          <div class="p3d-label">2. Cargo Data Source (CSV)</div>
-          <div class="p3d-btn-row">
-            <label class="p3d-btn p3d-btn-primary" for="p3dCsvInput" style="cursor:pointer;">
-              📂 Upload CSV
-            </label>
-            <input type="file" id="p3dCsvInput" accept=".csv,text/csv" style="display:none;" />
-            <button type="button" class="p3d-btn p3d-btn-secondary" id="p3dTemplateBtn">
-              ⬇ Template
+        <!-- 2. CSV Upload & Template Download -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">2. Cargo Manifest (.CSV)</label>
+            <button type="button" onclick="downloadTemplate()" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 flex items-center space-x-1 transition bg-transparent cursor-pointer">
+              <i class="fa-solid fa-file-arrow-down"></i>
+              <span>Download CSV Template</span>
             </button>
           </div>
-          <button type="button" class="p3d-btn p3d-btn-outline-teal" id="p3dImportCalcBtn" style="width:100%; margin-top:8px;">
-            📥 Import from Packing List
+
+          <div id="csv-dropzone" class="relative border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-3.5 text-center transition bg-slate-800/40 group">
+            <input type="file" id="csv-file-input" accept=".csv" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" onchange="handleFileUpload(event)" />
+            <div class="flex flex-col items-center pointer-events-none space-y-1">
+              <div class="w-9 h-9 rounded-full bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition">
+                <i class="fa-solid fa-cloud-arrow-up text-base"></i>
+              </div>
+              <span id="uploaded-filename" class="text-xs text-slate-200 font-medium">Drop CSV file here or click to upload</span>
+              <span class="text-[10px] text-slate-400">Item Name, Length (cm), Width (cm), Height (cm), Quantity, Color (opt)</span>
+            </div>
+          </div>
+
+          <button type="button" onclick="importFromPackingList()" class="w-full py-2 bg-slate-800/90 hover:bg-slate-800 border border-teal-600/50 text-teal-300 text-xs font-semibold rounded-xl flex items-center justify-center space-x-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-file-import"></i>
+            <span>Import from CBM Packing List</span>
           </button>
-          <div class="p3d-hint">Headers: Item Name, Length (cm), Width (cm), Height (cm), Quantity</div>
         </div>
 
-        <!-- 3. Cargo Items List -->
-        <div class="p3d-section">
-          <div class="p3d-label-row">
-            <span class="p3d-label" style="margin:0;">3. Cargo Items List</span>
-            <span id="p3dInputSummary" class="p3d-pill">0 units • 0.00 CBM</span>
+        <!-- 3. Uploaded Cargo Items List -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">3. Cargo Items</label>
+            <div class="flex items-center space-x-1.5">
+              <span id="total-cbm-badge" class="text-[10px] bg-emerald-950/80 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-800/60 font-mono">0.00 CBM</span>
+              <span id="total-items-badge" class="text-[10px] bg-slate-800 text-indigo-300 px-2 py-0.5 rounded-full border border-slate-700 font-mono">0 units</span>
+            </div>
           </div>
-          <div class="p3d-items-box">
-            <table class="p3d-items-table">
-              <thead>
+          <div class="max-h-36 overflow-y-auto border border-slate-800 rounded-xl bg-slate-950/50">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-slate-900/95 sticky top-0 text-[11px] text-slate-400 border-b border-slate-800">
                 <tr>
-                  <th>Item</th>
-                  <th>Dims (cm)</th>
-                  <th style="text-align:right;">Qty</th>
+                  <th class="py-2 px-2.5">SKU / Item</th>
+                  <th class="py-2 px-2">L×W×H (cm)</th>
+                  <th class="py-2 px-2.5 text-right">Qty</th>
                 </tr>
               </thead>
-              <tbody id="p3dItemsTbody">
+              <tbody id="cargo-table-body" class="divide-y divide-slate-800/60">
                 <tr>
-                  <td colspan="3" class="p3d-empty">Upload a CSV file or import from your Packing List.</td>
+                  <td colspan="3" class="p-4 text-center text-slate-500 italic text-xs">Upload a CSV file to load cargo items.</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <!-- Run Packing Button -->
-        <button type="button" class="p3d-btn p3d-btn-run" id="p3dRunBtn">
-          ⚡ Run AI Multi-Pass Packing
-        </button>
-
-        <!-- 4. Packing Statistics -->
-        <div class="p3d-stats-card">
-          <div class="p3d-label">Packing Statistics</div>
-          <div class="p3d-stats-grid">
-            <div class="p3d-stat">
-              <small>Container Vol</small>
-              <strong id="p3dStatTotalCbm">76.05 CBM</strong>
+        <!-- 4. Run AI Multi-Pass Packing Button -->
+        <div class="space-y-2">
+          <button type="button" id="run-pack-btn" onclick="runPackingAlgorithmAsync()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2 transition active:scale-[0.99] cursor-pointer">
+            <i id="run-pack-icon" class="fa-solid fa-wand-magic-sparkles"></i>
+            <span id="run-pack-text">Run AI Multi-Pass Packing</span>
+          </button>
+          <div id="packing-progress-wrap" class="hidden space-y-1">
+            <div class="flex justify-between text-[10px] text-indigo-300 font-mono">
+              <span id="packing-progress-label">Optimizing pass 1...</span>
+              <span id="packing-progress-pct">0%</span>
             </div>
-            <div class="p3d-stat">
-              <small>Packed Vol</small>
-              <strong id="p3dStatUsedCbm" style="color:#34d399;">0.00 CBM</strong>
-            </div>
-            <div class="p3d-stat">
-              <small>Packed Units</small>
-              <strong id="p3dStatUnits">0 / 0</strong>
-            </div>
-            <div class="p3d-stat">
-              <small>Utilization</small>
-              <strong id="p3dStatEff">0%</strong>
+            <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+              <div id="packing-progress-bar" class="bg-indigo-400 h-full transition-all duration-150 rounded-full" style="width: 0%"></div>
             </div>
           </div>
-          <div class="p3d-progress-bg">
-            <div id="p3dProgressBar" class="p3d-progress-fill" style="width:0%;"></div>
-          </div>
-          <div id="p3dStatusNote" class="p3d-status-note">Waiting for CSV upload...</div>
         </div>
 
-        <!-- Export Tally Sheet -->
-        <button type="button" class="p3d-btn p3d-btn-emerald" id="p3dExportTallyBtn" style="width:100%;">
-          📊 Download Excel Tally Sheet (.CSV)
+        <!-- 5. Real-Time Packing Statistics Panel -->
+        <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Packing Statistics</h4>
+            <i class="fa-solid fa-chart-pie text-indigo-400 text-xs"></i>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+              <span class="text-slate-400 block text-[10px]">Container Vol</span>
+              <span id="stat-container-vol" class="font-bold text-white text-sm font-mono">76.05 CBM</span>
+            </div>
+            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+              <span class="text-slate-400 block text-[10px]">Packed Vol</span>
+              <span id="stat-packed-vol" class="font-bold text-emerald-400 text-sm font-mono">0.00 CBM</span>
+            </div>
+            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+              <span class="text-slate-400 block text-[10px]">Packed Units</span>
+              <span id="stat-packed-units" class="font-bold text-indigo-300 text-sm font-mono">0 / 0</span>
+            </div>
+            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+              <span class="text-slate-400 block text-[10px]">Efficiency</span>
+              <span id="stat-efficiency" class="font-bold text-white text-sm font-mono">0.0%</span>
+            </div>
+          </div>
+          <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800">
+            <div id="efficiency-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+          </div>
+          <div id="packing-summary-text" class="text-[11px] text-slate-400 leading-snug">
+            Upload a CSV manifest and run packing to compute optimal 3D container layout.
+          </div>
+        </div>
+
+        <!-- 6. Synced Tally Sheet Export -->
+        <button type="button" onclick="downloadTallySheet()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 rounded-xl flex items-center justify-center space-x-2 transition cursor-pointer">
+          <i class="fa-solid fa-file-excel text-emerald-400 text-sm"></i>
+          <span>Download Excel Tally Sheet (.CSV)</span>
         </button>
       </div>
     </aside>
 
-    <!-- Right 3D Canvas Area -->
-    <main class="p3d-main">
-      <!-- Top Overlays -->
-      <div class="p3d-hud-top">
-        <div class="p3d-controls-hint">
-          <span>🖱 Left Click / Touch: Rotate</span>
-          <span>•</span>
-          <span>Right Click: Pan</span>
-          <span>•</span>
-          <span>Scroll / Pinch: Zoom</span>
+    <!-- RIGHT MAIN AREA: 3D Viewport + Custom Loading Sequence Playback Bar -->
+    <main class="flex-1 flex flex-col h-full min-h-0 relative overflow-hidden bg-slate-900">
+
+      <!-- 3D Three.js Canvas Container -->
+      <div id="canvas-container" class="flex-1 w-full min-h-0 relative cursor-grab active:cursor-grabbing bg-[#0f172a]">
+
+        <!-- High-Contrast Instructional Overlay -->
+        <div class="absolute top-3 left-3 z-10 pointer-events-none bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3.5 py-2 text-[11px] text-slate-200 shadow-xl flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span><i class="fa-solid fa-rotate text-indigo-400 mr-1"></i>Touch/Left Click: Rotate</span>
+          <span class="text-slate-600 hidden sm:inline">|</span>
+          <span><i class="fa-solid fa-hand text-indigo-400 mr-1"></i>Right Click: Pan</span>
+          <span class="text-slate-600 hidden sm:inline">|</span>
+          <span><i class="fa-solid fa-magnifying-glass-plus text-indigo-400 mr-1"></i>Scroll/Pinch: Zoom</span>
         </div>
-        <div class="p3d-cam-btns">
-          <button type="button" data-cam="iso">3D View</button>
-          <button type="button" data-cam="side">Side</button>
-          <button type="button" data-cam="top">Top</button>
-          <button type="button" data-cam="front">Door</button>
+
+        <!-- Top-Right Status Badge -->
+        <div class="absolute top-3 right-3 z-10 bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-200 shadow-xl flex items-center space-x-2">
+          <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+          <span id="canvas-status-label" class="font-medium">Ready — Upload CSV</span>
+        </div>
+
+        <!-- Lazy-Load Spinner Overlay -->
+        <div id="p3d-lazy-loader" class="hidden absolute inset-0 z-25 bg-slate-950/90 flex flex-col items-center justify-center space-y-3 text-indigo-300">
+          <i class="fa-solid fa-spinner fa-spin text-2xl"></i>
+          <span class="text-xs font-semibold tracking-wide">Loading 3D Engine...</span>
+        </div>
+
+        <!-- Interactive Hover Tooltip (Raycaster) -->
+        <div id="box-tooltip" class="hidden absolute z-30 pointer-events-none bg-slate-950/95 border border-indigo-500/60 text-white text-xs rounded-xl px-3.5 py-2.5 shadow-2xl max-w-xs">
+          <div class="flex items-center space-x-2 mb-1">
+            <span id="tooltip-color" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+            <span id="tooltip-title" class="font-bold text-indigo-300"></span>
+          </div>
+          <div id="tooltip-dims" class="text-slate-200 font-mono text-[11px]"></div>
+          <div id="tooltip-pos" class="text-slate-400 font-mono text-[10px] mt-0.5"></div>
+          <div id="tooltip-step" class="text-amber-300 text-[10px] font-medium mt-1"></div>
         </div>
       </div>
 
-      <!-- Hover Tooltip -->
-      <div id="p3dTooltip" class="p3d-tooltip" style="display:none;"></div>
+      <!-- BOTTOM PLAYBACK BAR: Custom Carton-by-Carton / Batch-Size Controls -->
+      <section class="bg-slate-950 border-t border-slate-800 px-4 py-3 z-20 shrink-0 space-y-2.5">
 
-      <!-- Loading Spinner for Lazy Three.js Load -->
-      <div id="p3dLoader" class="p3d-loader" style="display:none;">
-        <div class="p3d-spinner"></div>
-        <div>Initializing 3D Engine...</div>
-      </div>
-
-      <!-- Three.js Canvas Mount -->
-      <div id="p3dCanvasHost" class="p3d-canvas-host"></div>
-
-      <!-- Bottom Step-by-Step Loading Sequence Bar -->
-      <div class="p3d-playback">
-        <div class="p3d-playback-top">
-          <div class="p3d-step-info">
-            <span id="p3dStepBadge" class="p3d-step-badge">STEP 0 OF 0</span>
-            <span id="p3dStepText" class="p3d-step-text">Upload cargo CSV to generate loading sequence</span>
+        <!-- Row 1: Step Instruction Banner + Step Mode / Batch Size Controls -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+          <!-- Active Step Banner -->
+          <div class="flex items-start sm:items-center space-x-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+              <i class="fa-solid fa-dolly"></i>
+            </div>
+            <div class="min-w-0">
+              <div id="step-instruction-title" class="text-xs font-bold text-amber-400 uppercase tracking-wider truncate">
+                Step 0 of 0 (0 / 0 Cartons)
+              </div>
+              <div id="step-instruction-desc" class="text-xs sm:text-sm font-medium text-slate-100 truncate">
+                Upload a CSV file and click "Run AI Multi-Pass Packing" to generate loading steps.
+              </div>
+            </div>
           </div>
 
-          <div class="p3d-batch-controls">
-            <label for="p3dStepMode">Step Mode:</label>
-            <select id="p3dStepMode">
-              <option value="1">Carton-by-Carton (1)</option>
-              <option value="batch" selected>Custom Batch (N)</option>
-              <option value="auto">Auto (Wall / Layer)</option>
-            </select>
-            <input type="number" id="p3dBatchSize" value="10" min="1" max="500" title="Cartons per step" />
+          <!-- Live Step Mode & Batch Size Selector -->
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+              <label for="step-mode-select" class="text-[11px] font-semibold text-slate-400">Step Mode:</label>
+              <select id="step-mode-select" onchange="onStepModeChange()" class="bg-slate-800 text-xs text-white font-medium rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                <option value="single">Carton-by-Carton (1)</option>
+                <option value="batch" selected>Custom Batch (N)</option>
+                <option value="auto">Auto (Wall / Layer)</option>
+              </select>
+            </div>
+
+            <div id="batch-size-wrap" class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+              <label for="batch-size-input" class="text-[11px] font-semibold text-slate-400">Cartons/Step:</label>
+              <input id="batch-size-input" type="number" min="1" max="5000" value="10" oninput="onBatchSizeInput()" class="w-16 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white font-mono text-center focus:outline-none focus:border-indigo-500" />
+            </div>
+
+            <div class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+              <label for="speed-select" class="text-[11px] font-semibold text-slate-400">Speed:</label>
+              <select id="speed-select" onchange="onSpeedChange()" class="bg-slate-800 text-xs text-indigo-300 font-mono font-semibold rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1x</option>
+                <option value="2">2x</option>
+                <option value="5">5x</option>
+                <option value="10">10x</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        <div class="p3d-slider-row">
-          <input type="range" id="p3dStepSlider" min="0" max="0" value="0" />
-        </div>
+        <!-- Row 2: Interactive Timeline Slider + Playback Buttons -->
+        <div class="flex flex-col md:flex-row items-center gap-3">
+          <!-- Timeline Scrubber -->
+          <div class="w-full md:flex-1 flex items-center space-x-3">
+            <span class="text-[11px] font-mono text-slate-400 shrink-0">0</span>
+            <input id="step-slider" type="range" min="0" max="0" value="0" oninput="onSliderScrub(this.value)" class="timeline-slider flex-1 w-full" />
+            <span id="slider-max-label" class="text-[11px] font-mono text-slate-400 shrink-0 min-w-[28px] text-right">0</span>
+          </div>
 
-        <div class="p3d-playback-btns">
-          <button type="button" id="p3dResetStepBtn" title="Reset to Empty">|◀</button>
-          <button type="button" id="p3dPrevBtn">◀ Prev</button>
-          <button type="button" id="p3dPlayBtn" class="p3d-play-primary">▶ Play Sequence</button>
-          <select id="p3dSpeedSelect" title="Playback Speed">
-            <option value="800">0.5x</option>
-            <option value="400" selected>1x</option>
-            <option value="180">2x</option>
-            <option value="70">5x</option>
-            <option value="25">10x</option>
-          </select>
-          <button type="button" id="p3dNextBtn">Next ▶</button>
-          <button type="button" id="p3dFullViewBtn">👁 Full Container</button>
+          <!-- Playback Buttons -->
+          <div class="flex items-center space-x-1.5 shrink-0">
+            <button type="button" onclick="stepReset()" class="p-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-xl text-xs transition cursor-pointer" title="Reset to Empty Container (Step 0)">
+              <i class="fa-solid fa-backward-step"></i>
+            </button>
+            <button type="button" onclick="stepPrev()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-medium flex items-center space-x-1 transition cursor-pointer">
+              <i class="fa-solid fa-chevron-left"></i>
+              <span>Prev</span>
+            </button>
+            <button type="button" id="play-pause-btn" onclick="togglePlayPause()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 shadow-md shadow-indigo-600/25 transition min-w-[96px] justify-center cursor-pointer">
+              <i id="play-icon" class="fa-solid fa-play"></i>
+              <span id="play-text">Play</span>
+            </button>
+            <button type="button" onclick="stepNext()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-medium flex items-center space-x-1 transition cursor-pointer">
+              <span>Next</span>
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+            <button type="button" onclick="showFullContainer()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-indigo-500/40 text-indigo-300 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer" title="Show Full Container">
+              <i class="fa-solid fa-eye"></i>
+              <span class="hidden sm:inline">Full Container</span>
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
     </main>
   </div>
 

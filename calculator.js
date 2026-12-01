@@ -1,40 +1,44 @@
 /* ==========================================================================
    CALCULATOR.JS — Automatic Packing & CBM Calculator (Home Decor Export)
+   Tuned for Iron/Aluminium (Powder-Coated & Enamelled) Trays/Bowls & Wood
    ========================================================================== */
 
 (function () {
   "use strict";
 
-  const STORAGE_STD_KEY = "export_packing_standards_v1";
+  const STORAGE_STD_KEY = "export_packing_standards_v2";
   const STORAGE_LIST_KEY = "export_packing_list_v1";
   const CM_PER_INCH = 2.54;
   const CFT_PER_CBM = 35.3147;
   const FLAP_FACTOR = 1.15;
 
   const DEFAULT_STANDARDS = {
-    ply5: 1.0,
-    ply7: 1.6,
-    maxTargetWt: 18.0,
-    cushMetal: 1.5,
-    cushWood: 2.0,
-    cushGlass: 4.0,
-    cushMix: 2.5,
-    mailInner: 3.0,
-    mailMaster: 1.5,
-    mailWtPct: 5.0,
-    gsm5: 750,
-    gsm7: 1100,
-    wtMetal: 4.0,
-    wtWood: 5.0,
-    wtGlass: 10.0,
-    wtMix: 6.0
+    ply5: 1.0,          // cm per dim (5-ply individual inner box)
+    ply7: 1.6,          // cm per dim (7-ply master carton)
+    maxTargetWt: 18.0,  // kg target max (15-20 kg ideal)
+    cushPowder: 1.2,    // cm per dim (Polybag + single bubble wrap)
+    cushEnamel: 1.8,    // cm per dim (Butter paper + bubble pouch + rim protection)
+    cushWood: 1.5,      // cm per dim (Polybag + EPE foam sheet)
+    cushMix: 2.2,       // cm per dim (Foam + bubble wrap)
+    cushGlass: 4.0,     // cm per dim (Thermocol)
+    mailInner: 2.0,     // extra cm on inner box for Mail-Order / Drop-Test
+    mailMaster: 1.5,    // extra cm on master carton for Mail-Order
+    mailWtPct: 4.0,     // extra % cushioning weight for Mail-Order
+    gsm5: 750,          // 5-ply board GSM
+    gsm7: 1100,         // 7-ply board GSM
+    wtPowder: 3.5,      // % of product net weight
+    wtEnamel: 4.5,      // %
+    wtWood: 4.5,        // %
+    wtMix: 6.0,         // %
+    wtGlass: 10.0       // %
   };
 
   const MATERIAL_LABELS = {
-    metal: "Metal",
-    wood: "Wood",
-    glass: "Glass/Fragile",
-    mix: "Mix Decor"
+    powder: "Powder-Coated Metal",
+    enamel: "Enamelled Metal",
+    wood: "Wooden Trays/Decor",
+    mix: "Mix Decor",
+    glass: "Glass/Fragile"
   };
 
   const PACK_LABELS = {
@@ -53,19 +57,21 @@
     ply5: el("stdPly5"),
     ply7: el("stdPly7"),
     maxTargetWt: el("stdMaxWt"),
-    cushMetal: el("stdCushMetal"),
+    cushPowder: el("stdCushPowder"),
+    cushEnamel: el("stdCushEnamel"),
     cushWood: el("stdCushWood"),
-    cushGlass: el("stdCushGlass"),
     cushMix: el("stdCushMix"),
+    cushGlass: el("stdCushGlass"),
     mailInner: el("stdMailInner"),
     mailMaster: el("stdMailMaster"),
     mailWtPct: el("stdMailWtPct"),
     gsm5: el("stdGsm5"),
     gsm7: el("stdGsm7"),
-    wtMetal: el("stdWtMetal"),
+    wtPowder: el("stdWtPowder"),
+    wtEnamel: el("stdWtEnamel"),
     wtWood: el("stdWtWood"),
-    wtGlass: el("stdWtGlass"),
-    wtMix: el("stdWtMix")
+    wtMix: el("stdWtMix"),
+    wtGlass: el("stdWtGlass")
   };
 
   function loadStandards() {
@@ -188,20 +194,22 @@
     const prodH = currentUnit === "in" ? rawH * CM_PER_INCH : rawH;
 
     const cushMap = {
-      metal: standards.cushMetal,
+      powder: standards.cushPowder,
+      enamel: standards.cushEnamel,
       wood: standards.cushWood,
-      glass: standards.cushGlass,
-      mix: standards.cushMix
+      mix: standards.cushMix,
+      glass: standards.cushGlass
     };
     const wtPctMap = {
-      metal: standards.wtMetal,
+      powder: standards.wtPowder,
+      enamel: standards.wtEnamel,
       wood: standards.wtWood,
-      glass: standards.wtGlass,
-      mix: standards.wtMix
+      mix: standards.wtMix,
+      glass: standards.wtGlass
     };
 
-    const matCush = cushMap[material] || 2.0;
-    const matWtPct = wtPctMap[material] || 5.0;
+    const matCush = cushMap[material] !== undefined ? cushMap[material] : 1.5;
+    const matWtPct = wtPctMap[material] !== undefined ? wtPctMap[material] : 4.0;
     const isMailOrder = packType === "mailorder";
 
     const extraInner = isMailOrder ? standards.mailInner : 0;
@@ -261,7 +269,7 @@
   }
 
   function autoSuggestPieces() {
-    const practicalCounts = [1, 2, 4, 6, 8, 9, 12, 16, 18, 24, 30, 36, 48];
+    const practicalCounts = [1, 2, 4, 6, 8, 9, 10, 12, 16, 18, 24, 30, 36, 48];
     const maxWt = standards.maxTargetWt || 18;
     let bestPcs = 1;
     let bestScore = -Infinity;
@@ -370,7 +378,7 @@
       `PACKING & CBM SUMMARY`,
       `----------------------------------------`,
       `Item Code / Name : ${item.itemCode}`,
-      `Material         : ${MATERIAL_LABELS[item.material]}`,
+      `Material         : ${MATERIAL_LABELS[item.material] || item.material}`,
       `Packing Standard : ${PACK_LABELS[item.packType]}`,
       `Product Size     : ${item.rawL} × ${item.rawW} × ${item.rawH} ${item.unit}`,
       `5-Ply Inner Box  : ${innerStr}`,
@@ -387,7 +395,7 @@
     const innerCm = item.useInner ? fmtDimCm(item.innerL, item.innerW, item.innerH) : "N/A";
     return [
       item.itemCode,
-      MATERIAL_LABELS[item.material],
+      MATERIAL_LABELS[item.material] || item.material,
       PACK_LABELS[item.packType],
       `${item.rawL}x${item.rawW}x${item.rawH} ${item.unit}`,
       item.pcs,
@@ -441,7 +449,7 @@
         <tr>
           <td><strong>${escapeHtml(item.itemCode)}</strong></td>
           <td>
-            <div>${MATERIAL_LABELS[item.material]}</div>
+            <div>${MATERIAL_LABELS[item.material] || item.material}</div>
             <div style="color:var(--text-light);font-size:0.74rem;">${PACK_LABELS[item.packType]}</div>
           </td>
           <td>${item.rawL} × ${item.rawW} × ${item.rawH} ${item.unit}</td>
@@ -488,7 +496,7 @@
 
     const rows = packingList.map((item) => [
       item.itemCode,
-      MATERIAL_LABELS[item.material],
+      MATERIAL_LABELS[item.material] || item.material,
       PACK_LABELS[item.packType],
       `${item.rawL} x ${item.rawW} x ${item.rawH} ${item.unit}`,
       item.pcs,
@@ -517,12 +525,13 @@
 
   function populateStandardsUI() {
     Object.keys(stdInputs).forEach((key) => {
-      stdInputs[key].value = standards[key];
+      if (stdInputs[key]) stdInputs[key].value = standards[key];
     });
   }
 
   function readStandardsFromUI() {
     Object.keys(stdInputs).forEach((key) => {
+      if (!stdInputs[key]) return;
       const val = parseFloat(stdInputs[key].value);
       standards[key] = isNaN(val) ? DEFAULT_STANDARDS[key] : val;
     });
@@ -530,24 +539,24 @@
     updateLiveCalculation();
   }
 
-  // Expose Packing List for 3D Planner Bridge
+  // Expose Master Cartons to CargoPack 3D Pro
   window.ExportCalcBridge = {
     getMasterCartonsFor3D: () => {
       if (packingList.length > 0) {
         return packingList.map((item) => ({
           name: item.itemCode,
-          l: Number(item.masterL.toFixed(1)),
-          w: Number(item.masterW.toFixed(1)),
-          h: Number(item.masterH.toFixed(1)),
+          l: Math.round(item.masterL),
+          w: Math.round(item.masterW),
+          h: Math.round(item.masterH),
           qty: 20
         }));
       }
       if (lastCalculation) {
         return [{
           name: lastCalculation.itemCode,
-          l: Number(lastCalculation.masterL.toFixed(1)),
-          w: Number(lastCalculation.masterW.toFixed(1)),
-          h: Number(lastCalculation.masterH.toFixed(1)),
+          l: Math.round(lastCalculation.masterL),
+          w: Math.round(lastCalculation.masterW),
+          h: Math.round(lastCalculation.masterH),
           qty: 20
         }];
       }
@@ -566,7 +575,9 @@
       showToast("Factory standards reset to defaults");
     });
 
-    Object.values(stdInputs).forEach((inp) => inp.addEventListener("input", readStandardsFromUI));
+    Object.values(stdInputs).forEach((inp) => {
+      if (inp) inp.addEventListener("input", readStandardsFromUI);
+    });
 
     function setUnit(newUnit) {
       if (currentUnit === newUnit) return;
@@ -606,9 +617,9 @@
     el("btnAutoSuggest").addEventListener("click", autoSuggestPieces);
 
     const sampleItems = [
-      { code: "HD-GL-2088 Hurricane Glass Vase", l: 6.5, w: 6.5, h: 11, wt: 1.8, mat: "glass", pack: "mailorder", unit: "in" },
-      { code: "HD-WD-4410 Mango Wood Bowl", l: 12, w: 12, h: 5, wt: 1.4, mat: "wood", pack: "normal", unit: "in" },
-      { code: "HD-MT-1042 Brass Lantern", l: 8, w: 8, h: 12, wt: 2.2, mat: "metal", pack: "normal", unit: "in" }
+      { code: "HD-EN-2088 Enamelled Aluminium Bowl", l: 10, w: 10, h: 4.5, wt: 1.55, mat: "enamel", pack: "normal", unit: "in" },
+      { code: "HD-WD-4410 Mango Wood Serving Tray", l: 16, w: 12, h: 2.5, wt: 1.45, mat: "wood", pack: "normal", unit: "in" },
+      { code: "HD-PC-1042 Powder-Coated Iron Tray", l: 14, w: 10, h: 2, wt: 1.35, mat: "powder", pack: "normal", unit: "in" }
     ];
     let sampleIdx = 0;
 
@@ -651,10 +662,10 @@
       if (window.AppNav && window.AppNav.showPlanner3DView) {
         window.AppNav.showPlanner3DView();
         setTimeout(() => {
-          if (window.Planner3D && window.Planner3D.importFromCalculator) {
-            window.Planner3D.importFromCalculator();
+          if (typeof window.importFromPackingList === "function") {
+            window.importFromPackingList();
           }
-        }, 350);
+        }, 400);
       }
     });
 
