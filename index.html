@@ -1,0 +1,3830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Export Packing &amp; CBM Calculator + CargoPack 3D Pro</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS with Preflight Disabled (Prevents CSS clashes with Calculator view) -->
+  <script>
+    window.tailwind = window.tailwind || {};
+    window.tailwind.config = {
+      corePlugins: {
+        preflight: false
+      }
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- External Libraries for 3D Planner -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Embedded User Registry (No plain-text passwords stored) -->
+  <script id="embedded-users" type="application/json">
+[
+  {
+    "username": "useruser1",
+    "role": "admin",
+    "t": "8lthuylz|"
+  }
+]
+  </script>
+
+  <style>
+    /* ==========================================================================
+       GLOBAL BASE & UTILITY HELPERS
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .view-hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       LAYER 1: LOGIN SCREEN & ADMIN MODAL
+       ========================================================================== */
+    #view-login {
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #1e3a5f 0%, #0f172a 55%, #020617 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #f8fafc;
+    }
+
+    /* ==========================================================================
+       LAYER 2: AUTOMATIC PACKING & CBM CALCULATOR (SCOPED TO #view-calculator)
+       ========================================================================== */
+    #view-calculator {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+
+      --navy: #0f2942;
+      --navy-hover: #1a3d5e;
+      --teal: #0d9488;
+      --teal-bg: #f0fdfa;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+
+    #view-calculator h1,
+    #view-calculator h2,
+    #view-calculator h3,
+    #view-calculator h4,
+    #view-calculator p {
+      margin: 0;
+    }
+
+    #view-calculator .app-header {
+      background: linear-gradient(135deg, var(--navy) 0%, #163a5c 100%);
+      color: #ffffff;
+      padding: 16px 20px;
+      box-shadow: 0 2px 8px rgba(15, 41, 66, 0.18);
+    }
+
+    #view-calculator .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #view-calculator .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #view-calculator .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #view-calculator .brand h1 {
+      font-size: 1.18rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    #view-calculator .brand p {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    #view-calculator .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #view-calculator .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      font-size: 0.76rem;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    #view-calculator .container {
+      max-width: 1280px;
+      margin: 20px auto 0;
+      padding: 0 16px;
+    }
+
+    #view-calculator .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 960px) {
+      #view-calculator .main-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+      }
+    }
+
+    #view-calculator .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    #view-calculator .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #view-calculator .card-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #view-calculator .card-body {
+      padding: 18px;
+    }
+
+    #view-calculator .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+      min-height: 38px;
+    }
+
+    #view-calculator .btn:active {
+      transform: translateY(1px);
+    }
+
+    #view-calculator .btn-primary {
+      background: var(--navy);
+      color: #ffffff;
+    }
+    #view-calculator .btn-primary:hover { background: var(--navy-hover); }
+
+    #view-calculator .btn-teal {
+      background: var(--teal);
+      color: #ffffff;
+    }
+    #view-calculator .btn-teal:hover { background: #0f766e; }
+
+    #view-calculator .btn-emerald {
+      background: var(--emerald);
+      color: #ffffff;
+    }
+    #view-calculator .btn-emerald:hover { background: #047857; }
+
+    #view-calculator .btn-3d-launch {
+      background: linear-gradient(135deg, #0d9488 0%, #059669 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 2px 10px rgba(13, 148, 136, 0.35);
+    }
+    #view-calculator .btn-3d-launch:hover {
+      background: linear-gradient(135deg, #0f766e 0%, #047857 100%);
+    }
+
+    #view-calculator .btn-outline {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    #view-calculator .btn-outline:hover { background: var(--surface-alt); border-color: var(--navy); }
+
+    #view-calculator .btn-ghost-light {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    #view-calculator .btn-ghost-light:hover { background: rgba(255, 255, 255, 0.22); }
+
+    #view-calculator .btn-danger-outline {
+      background: #ffffff;
+      color: var(--red);
+      border-color: #fecaca;
+    }
+    #view-calculator .btn-danger-outline:hover { background: var(--red-bg); border-color: var(--red); }
+
+    #view-calculator .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      min-height: 32px;
+    }
+
+    #view-calculator .form-group {
+      margin-bottom: 14px;
+    }
+
+    #view-calculator .form-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    #view-calculator .form-input,
+    #view-calculator .form-select {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.15s, box-shadow 0.15s;
+      min-height: 40px;
+    }
+
+    #view-calculator .form-input:focus,
+    #view-calculator .form-select:focus {
+      outline: none;
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+    }
+
+    #view-calculator .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    #view-calculator .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      #view-calculator .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    #view-calculator .segmented {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+
+    #view-calculator .segmented button {
+      border: none;
+      background: transparent;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    #view-calculator .segmented button.active {
+      background: #ffffff;
+      color: var(--navy);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    #view-calculator .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    #view-calculator .toggle-row span {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    #view-calculator .toggle-row small {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-light);
+      font-weight: 400;
+    }
+
+    #view-calculator .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    #view-calculator .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    #view-calculator .slider {
+      position: absolute;
+      inset: 0;
+      background-color: #cbd5e1;
+      border-radius: 24px;
+      transition: 0.2s;
+    }
+
+    #view-calculator .slider::before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    #view-calculator .switch input:checked + .slider {
+      background-color: var(--teal);
+    }
+
+    #view-calculator .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    #view-calculator .pcs-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    #view-calculator .pcs-row .form-input {
+      flex: 1;
+    }
+
+    #view-calculator .override-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+
+    #view-calculator .standards-panel {
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    #view-calculator .standards-panel.open {
+      display: block;
+    }
+
+    #view-calculator .standards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+
+    #view-calculator .std-section {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    #view-calculator .std-section h4 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    #view-calculator .std-field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    #view-calculator .std-field:last-child { margin-bottom: 0; }
+
+    #view-calculator .std-field input {
+      width: 78px;
+      padding: 5px 8px;
+      font-size: 0.82rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      text-align: right;
+      font-family: inherit;
+    }
+
+    #view-calculator .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 520px) {
+      #view-calculator .metric-grid { grid-template-columns: 1fr; }
+    }
+
+    #view-calculator .metric-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    #view-calculator .metric-box.highlight {
+      background: var(--teal-bg);
+      border-color: #99f6e4;
+    }
+
+    #view-calculator .metric-box.navy-box {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    #view-calculator .metric-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-light);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #view-calculator .metric-primary {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.3;
+    }
+
+    #view-calculator .metric-secondary {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    #view-calculator .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    #view-calculator .badge-green { background: var(--emerald-bg); color: var(--emerald); border: 1px solid #a7f3d0; }
+    #view-calculator .badge-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid #bfdbfe; }
+    #view-calculator .badge-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid #fde68a; }
+    #view-calculator .badge-red { background: var(--red-bg); color: var(--red); border: 1px solid #fecaca; }
+
+    #view-calculator .container-est {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-strong);
+      text-align: center;
+    }
+
+    #view-calculator .container-est div {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 4px;
+    }
+
+    #view-calculator .container-est small {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-light);
+      font-weight: 600;
+    }
+
+    #view-calculator .container-est strong {
+      font-size: 0.86rem;
+      color: var(--navy);
+    }
+
+    #view-calculator .wt-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 0.78rem;
+    }
+
+    #view-calculator .wt-breakdown div span {
+      display: block;
+      color: var(--text-light);
+      font-size: 0.7rem;
+    }
+
+    #view-calculator .wt-breakdown div strong {
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+
+    #view-calculator .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    #view-calculator .action-bar .btn {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    #view-calculator .table-section {
+      margin-top: 22px;
+    }
+
+    #view-calculator .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #view-calculator table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      min-width: 920px;
+    }
+
+    #view-calculator th {
+      background: var(--surface-alt);
+      color: var(--navy);
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+
+    #view-calculator td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    #view-calculator tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    #view-calculator tfoot td {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--navy);
+      border-top: 2px solid var(--border-strong);
+    }
+
+    #view-calculator .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-light);
+      font-size: 0.9rem;
+    }
+
+    #view-calculator .helper-text {
+      font-size: 0.74rem;
+      color: var(--text-light);
+      margin-top: 4px;
+    }
+
+    #view-calculator .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--navy);
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 1200;
+    }
+
+    #view-calculator .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #view-calculator .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1300;
+    }
+
+    #view-calculator .modal-backdrop.open {
+      display: flex;
+    }
+
+    #view-calculator .modal-box {
+      background: #ffffff;
+      border-radius: var(--radius);
+      max-width: 400px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    #view-calculator .modal-box h3 {
+      font-size: 1.05rem;
+      color: var(--navy);
+      margin-bottom: 8px;
+    }
+
+    #view-calculator .modal-box p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    #view-calculator .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       LAYER 3: CARGOPACK 3D PRO (SCOPED TO #view-3d-planner)
+       ========================================================================== */
+    #view-3d-planner {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background-color: #020617;
+      color: #f1f5f9;
+    }
+
+    #view-3d-planner ::-webkit-scrollbar { width: 6px; height: 6px; }
+    #view-3d-planner ::-webkit-scrollbar-track { background: #0f172a; }
+    #view-3d-planner ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    #view-3d-planner ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    #view-3d-planner button,
+    #view-3d-planner select,
+    #view-3d-planner input {
+      font-family: inherit;
+    }
+
+    #view-3d-planner input[type="range"].timeline-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    #view-3d-planner input[type="range"].timeline-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #6366f1;
+      border: 2px solid #e0e7ff;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(99, 102, 241, 0.7);
+      transition: transform 0.12s ease;
+    }
+    #view-3d-planner input[type="range"].timeline-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #818cf8;
+    }
+    #view-3d-planner input[type="range"].timeline-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #6366f1;
+      border: 2px solid #e0e7ff;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       LAYER 1: LOGIN GATE VIEW
+       ======================================================================== -->
+  <section id="view-login">
+    <div class="w-full max-w-md bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl p-7 sm:p-8">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-indigo-600 flex items-center justify-center text-white text-2xl shadow-lg shadow-indigo-500/30 mb-3">
+          <i class="fa-solid fa-boxes-stacked"></i>
+        </div>
+        <h1 class="text-xl font-bold text-white tracking-tight m-0">Export Packing &amp; 3D Suite</h1>
+        <p class="text-xs text-slate-400 mt-1 m-0">Sign in to access CBM Calculator &amp; CargoPack 3D Pro</p>
+      </div>
+
+      <form id="login-form" class="space-y-4" autocomplete="off">
+        <div>
+          <label for="login-username" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Username</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
+              <i class="fa-solid fa-user"></i>
+            </span>
+            <input
+              id="login-username"
+              type="text"
+              required
+              placeholder="Enter username"
+              class="w-full bg-slate-950/80 border border-slate-700 focus:border-teal-400 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Password</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
+              <i class="fa-solid fa-lock"></i>
+            </span>
+            <input
+              id="login-password"
+              type="password"
+              required
+              placeholder="Enter password"
+              class="w-full bg-slate-950/80 border border-slate-700 focus:border-teal-400 rounded-xl pl-10 pr-11 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition"
+            />
+            <button
+              type="button"
+              id="toggle-login-pwd"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 bg-transparent border-0 cursor-pointer p-1"
+              title="Show / Hide Password"
+            >
+              <i id="toggle-login-pwd-icon" class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden bg-red-950/70 border border-red-700/60 text-red-300 text-xs rounded-xl px-3.5 py-2.5 flex items-center space-x-2">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span id="login-error-text">Invalid username or password.</span>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3 bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-500 hover:to-indigo-500 text-white font-semibold text-sm rounded-xl border-0 shadow-lg shadow-indigo-600/25 cursor-pointer transition flex items-center justify-center space-x-2"
+        >
+          <span>Sign In</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-800 text-center text-[11px] text-slate-500">
+        Protected Workspace • GitHub Pages Ready
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       ADMIN MODAL: MANAGE USERS (VISIBLE ONLY TO ADMIN)
+       ======================================================================== -->
+  <div id="admin-users-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-[2000] hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden text-slate-100">
+      <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
+            <i class="fa-solid fa-users-gear"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white m-0">Manage Users (Admin)</h3>
+            <p class="text-[11px] text-slate-400 m-0">Add or remove accounts and export updated index.html for GitHub</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-white bg-transparent border-0 cursor-pointer text-lg px-2">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5 max-h-[75vh] overflow-y-auto">
+        <!-- Existing Users List -->
+        <div>
+          <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Active Accounts</h4>
+          <div id="admin-users-list" class="divide-y divide-slate-800 border border-slate-800 rounded-xl bg-slate-950/60 overflow-hidden"></div>
+        </div>
+
+        <!-- Add New User Form -->
+        <form id="admin-add-user-form" class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-4 space-y-3" autocomplete="off">
+          <h4 class="text-xs font-semibold text-indigo-300 uppercase tracking-wider m-0">Add New User</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Username</label>
+              <input id="new-user-name" type="text" required placeholder="e.g. staff1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Password</label>
+              <input id="new-user-pass" type="password" required placeholder="Min 4 chars" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Role</label>
+              <select id="new-user-role" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-indigo-500 cursor-pointer">
+                <option value="user" selected>User</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+          </div>
+          <div id="admin-form-msg" class="hidden text-xs rounded-lg px-3 py-2"></div>
+          <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg border-0 cursor-pointer transition flex items-center space-x-1.5">
+              <i class="fa-solid fa-user-plus"></i>
+              <span>Add User</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Download Updated HTML for GitHub -->
+        <div class="bg-emerald-950/40 border border-emerald-700/50 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-emerald-300">Publish Changes to GitHub Pages</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Downloads a clean <code class="text-emerald-200">index.html</code> with your updated user list embedded.</div>
+          </div>
+          <button type="button" onclick="downloadUpdatedHtmlForGitHub()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl border-0 cursor-pointer shadow-lg shadow-emerald-600/25 transition shrink-0 flex items-center justify-center space-x-1.5">
+            <i class="fa-solid fa-download"></i>
+            <span>⬇ Download Updated index.html (For GitHub)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       LAYER 2 (VIEW 1 - MAIN LANDING PAGE): AUTOMATIC PACKING & CBM CALCULATOR
+       ======================================================================== -->
+  <div id="view-calculator" class="view-hidden">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <div>
+            <h1>Automatic Packing &amp; CBM Calculator</h1>
+            <p>Home Decor Export Merchandising (Metal, Wood, Glass &amp; Mix) • 100% Offline Ready</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="btn btn-3d-launch btn-sm" id="btnOpen3DPlanner" onclick="switchTo3DPlanner()">
+            📦 3D Container Planner
+          </button>
+          <button type="button" class="btn btn-ghost-light btn-sm" id="btnLoadSample">
+            Load Sample Item
+          </button>
+          <button type="button" class="btn btn-ghost-light btn-sm" id="btnToggleStandards">
+            ⚙ Factory Standards
+          </button>
+          <button type="button" class="btn btn-ghost-light btn-sm view-hidden" id="btnManageUsers" onclick="openAdminModal()">
+            👥 Manage Users
+          </button>
+          <span class="user-pill" id="header-user-badge">
+            <i class="fa-solid fa-circle-user"></i>
+            <span id="header-username-text">user</span>
+          </span>
+          <button type="button" class="btn btn-ghost-light btn-sm" onclick="logoutSession()">
+            <i class="fa-solid fa-right-from-bracket"></i> Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 1. EDITABLE FACTORY STANDARDS PANEL -->
+      <section class="card standards-panel" id="standardsPanel">
+        <div class="card-header">
+          <div class="card-title">⚙ Factory Packing Standards &amp; Allowances (Editable)</div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnResetStandards">Reset Defaults</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnCloseStandards">Done</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="standards-grid">
+            <div class="std-section">
+              <h4>Carton Ply Wall Allowance (cm)</h4>
+              <div class="std-field">
+                <label for="stdPly5">5-Ply Inner Box (per dim)</label>
+                <input type="number" id="stdPly5" step="0.1" min="0" />
+              </div>
+              <div class="std-field">
+                <label for="stdPly7">7-Ply Master Carton (per dim)</label>
+                <input type="number" id="stdPly7" step="0.1" min="0" />
+              </div>
+              <div class="std-field">
+                <label for="stdMaxWt">Auto-Suggest Target Max (kg)</label>
+                <input type="number" id="stdMaxWt" step="0.5" min="5" max="40" />
+              </div>
+            </div>
+
+            <div class="std-section">
+              <h4>Material Cushioning (cm / dim)</h4>
+              <div class="std-field">
+                <label for="stdCushMetal">Metal (Poly + Bubble)</label>
+                <input type="number" id="stdCushMetal" step="0.1" min="0" />
+              </div>
+              <div class="std-field">
+                <label for="stdCushWood">Wood (EPE Foam + Bubble)</label>
+                <input type="number" id="stdCushWood" step="0.1" min="0" />
+              </div>
+              <div class="std-field">
+                <label for="stdCushGlass">Glass / Fragile (Thermocol)</label>
+                <input type="number" id="stdCushGlass" step="0.1" min="0" />
+              </div>
+              <div class="std-field">
+                <label for="stdCushMix">Mix Decor (Foam + Bubble)</label>
+                <input type="number" id="stdCushMix" step="0.1" min="0" />
+              </div>
+            </div>
+
+            <div class="std-section">
+              <h4>Mail-Order / Drop-Test Extra (cm)</h4>
+              <div class="std-field">
+                <label for="stdMailInner">Extra on Inner Box (per dim)</label>
+                <input type="number" id="stdMailInner" step="0.1" min="0" />
+              </div>
+              <div class="std-field">
+                <label for="stdMailMaster">Extra on Master (per dim)</label>
+                <input type="number" id="stdMailMaster" step="0.1" min="0" />
+              </div>
+              <div class="std-field">
+                <label for="stdMailWtPct">Extra Cushion Wt (%)</label>
+                <input type="number" id="stdMailWtPct" step="0.5" min="0" />
+              </div>
+            </div>
+
+            <div class="std-section">
+              <h4>Board GSM &amp; Packing Wt %</h4>
+              <div class="std-field">
+                <label for="stdGsm5">5-Ply Board GSM</label>
+                <input type="number" id="stdGsm5" step="10" min="200" />
+              </div>
+              <div class="std-field">
+                <label for="stdGsm7">7-Ply Board GSM</label>
+                <input type="number" id="stdGsm7" step="10" min="300" />
+              </div>
+              <div class="std-field">
+                <label for="stdWtMetal">Metal / Wood Cush. Wt (%)</label>
+                <div style="display:flex; gap:4px;">
+                  <input type="number" id="stdWtMetal" step="0.5" min="0" style="width:52px" title="Metal %" />
+                  <input type="number" id="stdWtWood" step="0.5" min="0" style="width:52px" title="Wood %" />
+                </div>
+              </div>
+              <div class="std-field">
+                <label for="stdWtGlass">Glass / Mix Cush. Wt (%)</label>
+                <div style="display:flex; gap:4px;">
+                  <input type="number" id="stdWtGlass" step="0.5" min="0" style="width:52px" title="Glass %" />
+                  <input type="number" id="stdWtMix" step="0.5" min="0" style="width:52px" title="Mix %" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. MAIN 2-COLUMN WORKSPACE -->
+      <div class="main-grid">
+        <!-- LEFT COLUMN: PRODUCT INPUT FORM -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">1. Product Specifications</div>
+            <div class="segmented" role="group" aria-label="Dimension Unit">
+              <button type="button" id="unitIn" class="active">Inches (in)</button>
+              <button type="button" id="unitCm">CM (cm)</button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label" for="itemCode">Product Name / Item Code</label>
+              <input type="text" id="itemCode" class="form-input" placeholder="e.g., HD-MT-1042 Brass Lantern" value="HD-MT-1042 Brass Lantern" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span>Product Dimensions (L × W × H)</span>
+                <span id="unitLabelBadge" style="color:var(--teal); font-weight:700;">in Inches</span>
+              </label>
+              <div class="grid-3">
+                <div>
+                  <input type="number" id="prodL" class="form-input" placeholder="Length" step="0.1" min="0.1" value="8" />
+                  <div class="helper-text">Length (L)</div>
+                </div>
+                <div>
+                  <input type="number" id="prodW" class="form-input" placeholder="Width" step="0.1" min="0.1" value="8" />
+                  <div class="helper-text">Width (W)</div>
+                </div>
+                <div>
+                  <input type="number" id="prodH" class="form-input" placeholder="Height" step="0.1" min="0.1" value="12" />
+                  <div class="helper-text">Height (H)</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="prodWt">Product Net Weight (kg / pc)</label>
+                <input type="number" id="prodWt" class="form-input" placeholder="e.g., 2.2" step="0.05" min="0.01" value="2.2" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="materialType">Material Type</label>
+                <select id="materialType" class="form-select">
+                  <option value="metal">Metal (Polybag + Bubble)</option>
+                  <option value="wood">Wood (EPE Foam + Bubble)</option>
+                  <option value="glass">Glass / Fragile (Thermocol)</option>
+                  <option value="mix">Mix Decor (Foam + Bubble)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="packingType">Packing Type</label>
+              <select id="packingType" class="form-select">
+                <option value="normal">Normal Export Packing</option>
+                <option value="mailorder">Mail-Order / Drop-Test Packing</option>
+              </select>
+            </div>
+
+            <label class="toggle-row" for="useInnerBox">
+              <div>
+                <span>Use 5-Ply Inner Box</span>
+                <small>Uncheck for direct packing into 7-Ply Master Carton</small>
+              </div>
+              <div class="switch">
+                <input type="checkbox" id="useInnerBox" checked />
+                <span class="slider"></span>
+              </div>
+            </label>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="pcsPerMaster">
+                <span>Pieces per Master Carton</span>
+                <span style="font-weight:500; color:var(--text-light);">Target: 15–20 kg</span>
+              </label>
+              <div class="pcs-row">
+                <input type="number" id="pcsPerMaster" class="form-input" min="1" max="500" step="1" value="6" />
+                <button type="button" class="btn btn-teal" id="btnAutoSuggest">⚡ Auto-Suggest Pcs</button>
+              </div>
+
+              <div class="override-box">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <label style="font-size:0.8rem; font-weight:600; color:var(--navy); display:flex; align-items:center; gap:6px; cursor:pointer;">
+                    <input type="checkbox" id="manualLayoutToggle" />
+                    Manual Master Arrangement (L × W × H pcs)
+                  </label>
+                  <span id="autoLayoutHint" style="font-size:0.76rem; color:var(--teal); font-weight:700;">Auto: 3 × 2 × 1</span>
+                </div>
+                <div class="grid-3" id="manualLayoutInputs" style="margin-top:8px; display:none;">
+                  <input type="number" id="layL" class="form-input" min="1" value="3" placeholder="L pcs" />
+                  <input type="number" id="layW" class="form-input" min="1" value="2" placeholder="W pcs" />
+                  <input type="number" id="layH" class="form-input" min="1" value="1" placeholder="H pcs" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: LIVE OUTPUT DASHBOARD -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">2. Auto-Calculated Packing &amp; CBM</div>
+            <span id="weightStatusBadge" class="badge badge-green">Optimal (15–20 kg)</span>
+          </div>
+
+          <div class="card-body">
+            <div class="metric-grid">
+              <div class="metric-box">
+                <div class="metric-label">
+                  <span>5-Ply Inner Box</span>
+                  <span id="innerTag" style="color:var(--teal);">Active</span>
+                </div>
+                <div class="metric-primary" id="outInnerCm">—</div>
+                <div class="metric-secondary" id="outInnerIn">—</div>
+              </div>
+
+              <div class="metric-box highlight">
+                <div class="metric-label">
+                  <span>7-Ply Master Carton</span>
+                  <span id="outLayoutBadge" style="color:var(--navy); font-weight:700;">—</span>
+                </div>
+                <div class="metric-primary" id="outMasterCm">—</div>
+                <div class="metric-secondary" id="outMasterIn">—</div>
+              </div>
+            </div>
+
+            <div class="metric-box navy-box" style="margin-bottom:12px;">
+              <div class="metric-label">
+                <span>Master Carton Volume (CBM / CFT)</span>
+                <span id="outCft" style="color:var(--navy); font-weight:700;">0.00 CFT</span>
+              </div>
+              <div class="metric-primary" style="font-size:1.35rem;" id="outCbm">0.0000 CBM</div>
+              <div class="container-est">
+                <div>
+                  <small>20' GP (28 CBM)</small>
+                  <strong id="est20gp">0 ctns</strong>
+                </div>
+                <div>
+                  <small>40' GP (58 CBM)</small>
+                  <strong id="est40gp">0 ctns</strong>
+                </div>
+                <div>
+                  <small>40' HC (68 CBM)</small>
+                  <strong id="est40hc">0 ctns</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="metric-box">
+              <div class="metric-label">
+                <span>Estimated Master Gross Weight</span>
+                <span id="outPcsSummary" style="color:var(--text-muted);">6 pcs / ctn</span>
+              </div>
+              <div class="metric-primary" style="font-size:1.35rem;" id="outGrossWt">0.00 kg</div>
+              <div class="wt-breakdown">
+                <div>
+                  <span>Net Weight</span>
+                  <strong id="outNetWt">0.00 kg</strong>
+                </div>
+                <div>
+                  <span>Cartons (5+7 Ply)</span>
+                  <strong id="outCartonWt">0.00 kg</strong>
+                </div>
+                <div>
+                  <span>Cushioning</span>
+                  <strong id="outCushionWt">0.00 kg</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="action-bar">
+              <button type="button" class="btn btn-primary" id="btnAddToList">
+                + Add to Packing List
+              </button>
+              <button type="button" class="btn btn-outline" id="btnCopyEmail">
+                📋 Copy for Buyer Email
+              </button>
+              <button type="button" class="btn btn-outline" id="btnCopyPasha">
+                📊 Copy for Pasha / Excel
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 3. MULTI-ITEM PACKING LIST TABLE -->
+      <section class="card table-section">
+        <div class="card-header">
+          <div class="card-title">3. Multi-Item Packing List (<span id="listCount">0</span> Items)</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnCopyTable">📋 Copy Full Table</button>
+            <button type="button" class="btn btn-emerald btn-sm" id="btnExportCsv">⬇ Export CSV (Excel)</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="btnClearList">Clear List</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="packingTable">
+            <thead>
+              <tr>
+                <th>Item Code / Name</th>
+                <th>Material &amp; Pack</th>
+                <th>Product Size</th>
+                <th>Pcs/Ctn</th>
+                <th>5-Ply Inner (in / cm)</th>
+                <th>7-Ply Master (in / cm)</th>
+                <th>CBM</th>
+                <th>Net Wt</th>
+                <th>Gross Wt</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="packingTableBody">
+              <tr>
+                <td colspan="10" class="empty-state">
+                  No items added yet. Calculate an item above and click <strong>"+ Add to Packing List"</strong> to build your export sheet.
+                </td>
+              </tr>
+            </tbody>
+            <tfoot id="packingTableFoot" style="display:none;">
+              <tr>
+                <td colspan="3">TOTAL SUMMARY (<span id="footTotalItems">0</span> Items)</td>
+                <td id="footTotalPcs">0</td>
+                <td colspan="2" style="color:var(--text-light); font-weight:500;">Avg CBM: <span id="footAvgCbm">0.0000</span></td>
+                <td id="footTotalCbm">0.0000</td>
+                <td id="footTotalNet">0.00 kg</td>
+                <td id="footTotalGross">0.00 kg</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Calculator Toast -->
+    <div class="toast" id="toast" role="status" aria-live="polite">Copied!</div>
+
+    <!-- Calculator Clear List Confirmation Modal -->
+    <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true">
+      <div class="modal-box">
+        <h3 id="modalTitle">Clear Packing List?</h3>
+        <p id="modalMessage">Are you sure you want to remove all items from your packing list? This cannot be undone.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="modalCancel">Cancel</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" id="modalConfirm">Yes, Clear All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       LAYER 3 (VIEW 2): CARGOPACK 3D PRO (3D CONTAINER STUFFING PLANNER)
+       ======================================================================== -->
+  <div id="view-3d-planner" class="view-hidden flex flex-col lg:flex-row">
+    <!-- 3D Planner Notice Modal -->
+    <div id="planner-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[1500] hidden flex items-center justify-center p-4">
+      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+        <div class="flex items-center space-x-3 mb-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
+            <i class="fa-solid fa-circle-info"></i>
+          </div>
+          <h3 id="planner-modal-title" class="text-base font-bold text-white m-0">Notice</h3>
+        </div>
+        <p id="planner-modal-message" class="text-slate-300 text-sm leading-relaxed mb-6 mt-0"></p>
+        <div class="flex justify-end">
+          <button type="button" onclick="closePlannerModal()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl border-0 cursor-pointer transition">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="w-full lg:w-[370px] xl:w-[390px] bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col max-h-[45vh] lg:max-h-full lg:h-full z-20 shadow-2xl shrink-0">
+      <!-- Brand + Back to Calculator -->
+      <div class="px-4 py-3 border-b border-slate-800 bg-slate-950/70 shrink-0 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="switchToCalculator()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-semibold cursor-pointer flex items-center space-x-1.5 transition">
+            <i class="fa-solid fa-arrow-left text-teal-400"></i>
+            <span>Back to Calculator</span>
+          </button>
+          <span class="text-[11px] px-2.5 py-1 bg-indigo-950/90 text-indigo-300 border border-indigo-800/60 rounded-lg font-mono font-semibold">3D Pro</span>
+        </div>
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/30 shrink-0">
+            <i class="fa-solid fa-cubes"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-sm sm:text-base tracking-tight text-white leading-tight m-0">CargoPack 3D Pro</h2>
+            <p class="text-[10px] text-slate-400 m-0">Container Stuffing &amp; Tally Planner</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrollable Sidebar Body -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- 1. Container Type -->
+        <div class="space-y-1.5">
+          <label for="container-select" class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span>1. Container Type</span>
+            <span id="container-dims-hint" class="font-mono text-[10px] text-indigo-400">12.03 × 2.35 × 2.69 m</span>
+          </label>
+          <select id="container-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500 transition cursor-pointer">
+            <option value="20ft">20' Standard — 33.14 CBM (28 CBM practical)</option>
+            <option value="40ft">40' Standard — 67.57 CBM (58 CBM practical)</option>
+            <option value="40hc" selected>40' High Cube — 76.05 CBM (68 CBM practical)</option>
+          </select>
+        </div>
+
+        <!-- 2. CSV Upload & Template -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">2. Cargo Manifest (.CSV)</label>
+            <button type="button" onclick="downloadTemplate()" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 bg-transparent border-0 cursor-pointer flex items-center space-x-1 transition p-0">
+              <i class="fa-solid fa-file-arrow-down"></i>
+              <span>Download CSV Template</span>
+            </button>
+          </div>
+
+          <div id="csv-dropzone" class="relative border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-3.5 text-center transition bg-slate-800/40 group">
+            <input type="file" id="csv-file-input" accept=".csv" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" onchange="handleFileUpload(event)" />
+            <div class="flex flex-col items-center pointer-events-none space-y-1">
+              <div class="w-9 h-9 rounded-full bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition">
+                <i class="fa-solid fa-cloud-arrow-up text-base"></i>
+              </div>
+              <span id="uploaded-filename" class="text-xs text-slate-200 font-medium">Drop CSV file here or click to upload</span>
+              <span class="text-[10px] text-slate-400">Item Name, Length (cm), Width (cm), Height (cm), Quantity, Color (opt)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Cargo Items List -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">3. Cargo Items</label>
+            <div class="flex items-center space-x-1.5">
+              <span id="total-cbm-badge" class="text-[10px] bg-emerald-950/80 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-800/60 font-mono">0.00 CBM</span>
+              <span id="total-items-badge" class="text-[10px] bg-slate-800 text-indigo-300 px-2 py-0.5 rounded-full border border-slate-700 font-mono">0 units</span>
+            </div>
+          </div>
+          <div class="max-h-36 overflow-y-auto border border-slate-800 rounded-xl bg-slate-950/50">
+            <table class="w-full text-left text-xs text-slate-300 border-collapse">
+              <thead class="bg-slate-900/95 sticky top-0 text-[11px] text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="py-2 px-2.5 font-semibold">SKU / Item</th>
+                  <th class="py-2 px-2 font-semibold">L×W×H (cm)</th>
+                  <th class="py-2 px-2.5 text-right font-semibold">Qty</th>
+                </tr>
+              </thead>
+              <tbody id="cargo-table-body" class="divide-y divide-slate-800/60">
+                <tr>
+                  <td colspan="3" class="p-4 text-center text-slate-500 italic text-xs">Upload a CSV file to load cargo items.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. Run AI Multi-Pass Packing -->
+        <div class="space-y-2">
+          <button type="button" id="run-pack-btn" onclick="runPackingAlgorithmAsync()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl border-0 cursor-pointer shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2 transition">
+            <i id="run-pack-icon" class="fa-solid fa-wand-magic-sparkles"></i>
+            <span id="run-pack-text">Run AI Multi-Pass Packing</span>
+          </button>
+          <div id="packing-progress-wrap" class="hidden space-y-1">
+            <div class="flex justify-between text-[10px] text-indigo-300 font-mono">
+              <span id="packing-progress-label">Optimizing pass 1...</span>
+              <span id="packing-progress-pct">0%</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+              <div id="packing-progress-bar" class="bg-indigo-400 h-full transition-all duration-150 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Packing Statistics -->
+        <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider m-0">Packing Statistics</h4>
+            <i class="fa-solid fa-chart-pie text-indigo-400 text-xs"></i>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+              <span class="text-slate-400 block text-[10px]">Container Vol</span>
+              <span id="stat-container-vol" class="font-bold text-white text-sm font-mono">76.05 CBM</span>
+            </div>
+            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+              <span class="text-slate-400 block text-[10px]">Packed Vol</span>
+              <span id="stat-packed-vol" class="font-bold text-emerald-400 text-sm font-mono">0.00 CBM</span>
+            </div>
+            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+              <span class="text-slate-400 block text-[10px]">Packed Units</span>
+              <span id="stat-packed-units" class="font-bold text-indigo-300 text-sm font-mono">0 / 0</span>
+            </div>
+            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+              <span class="text-slate-400 block text-[10px]">Space Utilization</span>
+              <span id="stat-efficiency" class="font-bold text-white text-sm font-mono">0.0%</span>
+            </div>
+          </div>
+          <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800">
+            <div id="efficiency-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
+          </div>
+          <div id="packing-summary-text" class="text-[11px] text-slate-400 leading-snug">
+            Upload a CSV manifest and run packing to compute optimal 3D container layout.
+          </div>
+        </div>
+
+        <!-- 6. Synced Tally Sheet Export -->
+        <button type="button" onclick="downloadTallySheet()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 rounded-xl cursor-pointer flex items-center justify-center space-x-2 transition">
+          <i class="fa-solid fa-file-excel text-emerald-400 text-sm"></i>
+          <span>Download Excel Tally Sheet (.CSV)</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN 3D VIEWPORT + PLAYBACK BAR -->
+    <main class="flex-1 flex flex-col h-full min-h-0 relative overflow-hidden bg-slate-900">
+      <div id="canvas-container" class="flex-1 w-full min-h-0 relative cursor-grab active:cursor-grabbing bg-[#0f172a]">
+        <!-- Controls Overlay -->
+        <div class="absolute top-3 left-3 z-10 pointer-events-none bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3.5 py-2 text-[11px] text-slate-200 shadow-xl flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span><i class="fa-solid fa-rotate text-indigo-400 mr-1"></i>Touch/Left Click: Rotate</span>
+          <span class="text-slate-600 hidden sm:inline">|</span>
+          <span><i class="fa-solid fa-hand text-indigo-400 mr-1"></i>Right Click: Pan</span>
+          <span class="text-slate-600 hidden sm:inline">|</span>
+          <span><i class="fa-solid fa-magnifying-glass-plus text-indigo-400 mr-1"></i>Scroll/Pinch: Zoom</span>
+        </div>
+
+        <!-- Top-Right Status Badge -->
+        <div class="absolute top-3 right-3 z-10 bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-200 shadow-xl flex items-center space-x-2">
+          <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+          <span id="canvas-status-label" class="font-medium">Ready — Upload CSV</span>
+        </div>
+
+        <!-- Hover Raycaster Tooltip -->
+        <div id="box-tooltip" class="hidden absolute z-30 pointer-events-none bg-slate-950/95 border border-indigo-500/60 text-white text-xs rounded-xl px-3.5 py-2.5 shadow-2xl max-w-xs">
+          <div class="flex items-center space-x-2 mb-1">
+            <span id="tooltip-color" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+            <span id="tooltip-title" class="font-bold text-indigo-300"></span>
+          </div>
+          <div id="tooltip-dims" class="text-slate-200 font-mono text-[11px]"></div>
+          <div id="tooltip-pos" class="text-slate-400 font-mono text-[10px] mt-0.5"></div>
+          <div id="tooltip-step" class="text-amber-300 text-[10px] font-medium mt-1"></div>
+        </div>
+      </div>
+
+      <!-- BOTTOM PLAYBACK & STEP-BY-STEP LOADING BAR -->
+      <section class="bg-slate-950 border-t border-slate-800 px-4 py-3 z-20 shrink-0 space-y-2.5">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+          <div class="flex items-start sm:items-center space-x-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+              <i class="fa-solid fa-dolly"></i>
+            </div>
+            <div class="min-w-0">
+              <div id="step-instruction-title" class="text-xs font-bold text-amber-400 uppercase tracking-wider truncate">
+                Step 0 of 0 (0 / 0 Cartons)
+              </div>
+              <div id="step-instruction-desc" class="text-xs sm:text-sm font-medium text-slate-100 truncate">
+                Upload a CSV file and click "Run AI Multi-Pass Packing" to generate loading steps.
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+              <label for="step-mode-select" class="text-[11px] font-semibold text-slate-400">Step Mode:</label>
+              <select id="step-mode-select" onchange="onStepModeChange()" class="bg-slate-800 text-xs text-white font-medium rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                <option value="single">Carton-by-Carton (1)</option>
+                <option value="batch" selected>Custom Batch (N)</option>
+                <option value="auto">Auto (Wall / Layer)</option>
+              </select>
+            </div>
+
+            <div id="batch-size-wrap" class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+              <label for="batch-size-input" class="text-[11px] font-semibold text-slate-400">Cartons/Step:</label>
+              <input id="batch-size-input" type="number" min="1" max="5000" value="10" oninput="onBatchSizeInput()" class="w-16 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white font-mono text-center focus:outline-none focus:border-indigo-500" />
+            </div>
+
+            <div class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+              <label for="speed-select" class="text-[11px] font-semibold text-slate-400">Speed:</label>
+              <select id="speed-select" onchange="onSpeedChange()" class="bg-slate-800 text-xs text-indigo-300 font-mono font-semibold rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1x</option>
+                <option value="2">2x</option>
+                <option value="5">5x</option>
+                <option value="10">10x</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col md:flex-row items-center gap-3">
+          <div class="w-full md:flex-1 flex items-center space-x-3">
+            <span class="text-[11px] font-mono text-slate-400 shrink-0">0</span>
+            <input id="step-slider" type="range" min="0" max="0" value="0" oninput="onSliderScrub(this.value)" class="timeline-slider flex-1 w-full" />
+            <span id="slider-max-label" class="text-[11px] font-mono text-slate-400 shrink-0 min-w-[28px] text-right">0</span>
+          </div>
+
+          <div class="flex items-center space-x-1.5 shrink-0">
+            <button type="button" onclick="stepReset()" class="p-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-xl text-xs cursor-pointer transition" title="Reset to Empty Container">
+              <i class="fa-solid fa-backward-step"></i>
+            </button>
+            <button type="button" onclick="stepPrev()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-medium cursor-pointer flex items-center space-x-1 transition">
+              <i class="fa-solid fa-chevron-left"></i>
+              <span>Prev</span>
+            </button>
+            <button type="button" id="play-pause-btn" onclick="togglePlayPause()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold border-0 cursor-pointer flex items-center space-x-1.5 shadow-md shadow-indigo-600/25 transition min-w-[96px] justify-center">
+              <i id="play-icon" class="fa-solid fa-play"></i>
+              <span id="play-text">Play</span>
+            </button>
+            <button type="button" onclick="stepNext()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-medium cursor-pointer flex items-center space-x-1 transition">
+              <span>Next</span>
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+            <button type="button" onclick="showFullContainer()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-indigo-500/40 text-indigo-300 rounded-xl text-xs font-semibold cursor-pointer flex items-center space-x-1.5 transition" title="Show Full Container">
+              <i class="fa-solid fa-eye"></i>
+              <span class="hidden sm:inline">Full View</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       SCRIPT 1: AUTHENTICATION, PURE-JS SHA-256, ADMIN USER MANAGER & ROUTING
+       ======================================================================== -->
+  <script>
+    const AUTH_SESSION_KEY = "cp3d_active_session_v1";
+    const AUTH_USERS_LS_KEY = "cp3d_users_override_v1";
+    let pristineHtmlSnapshot = "";
+    let currentSessionUser = null;
+
+    // Capture pristine HTML snapshot immediately on DOMContentLoaded before dynamic mutations
+    window.addEventListener("DOMContentLoaded", () => {
+      pristineHtmlSnapshot = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      initAuthSystem();
+    });
+
+    // Exact token encoding function for seed admin verification
+    function encodeToken(s) {
+      return s.split('').map(c => String.fromCharCode(c.charCodeAt(0) + 7)).reverse().join('');
+    }
+
+    // Pure-JS SHA-256 (works 100% offline on file:// and HTTPS)
+    function sha256(ascii) {
+      function rightRotate(value, amount) {
+        return (value >>> amount) | (value << (32 - amount));
+      }
+      const mathPow = Math.pow;
+      const maxWord = mathPow(2, 32);
+      const lengthProperty = "length";
+      let i, j;
+      let result = "";
+      const words = [];
+      const asciiBitLength = ascii[lengthProperty] * 8;
+
+      let hash = sha256.h = sha256.h || [];
+      const k = sha256.k = sha256.k || [];
+      let primeCounter = k[lengthProperty];
+      const isComposite = {};
+
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (i = 0; i < 313; i += candidate) {
+            isComposite[i] = candidate;
+          }
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+
+      ascii += "\x80";
+      while ((ascii[lengthProperty] % 64) - 56) ascii += "\x00";
+      for (i = 0; i < ascii[lengthProperty]; i++) {
+        j = ascii.charCodeAt(i);
+        if (j >> 8) return "";
+        words[i >> 2] |= j << (((3 - i) % 4) * 8);
+      }
+      words[words[lengthProperty]] = (asciiBitLength / maxWord) | 0;
+      words[words[lengthProperty]] = asciiBitLength;
+
+      for (j = 0; j < words[lengthProperty];) {
+        const w = words.slice(j, (j += 16));
+        const oldHash = hash;
+        hash = hash.slice(0, 8);
+
+        for (i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 =
+            hash[7] +
+            (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+            ((e & hash[5]) ^ (~e & hash[6])) +
+            k[i] +
+            (w[i] = i < 16
+              ? w[i]
+              : (w[i - 16] +
+                  (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                  w[i - 7] +
+                  (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+          const temp2 =
+            (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+
+          hash = [(temp1 + temp2) | 0].concat(hash);
+          hash[4] = (hash[4] + temp1) | 0;
+        }
+
+        for (i = 0; i < 8; i++) {
+          hash[i] = (hash[i] + oldHash[i]) | 0;
+        }
+      }
+
+      for (i = 0; i < 8; i++) {
+        for (j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += (b < 16 ? 0 : "") + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    function hashPassword(username, password) {
+      return sha256("cp3d_v1:" + String(username).trim().toLowerCase() + ":" + String(password));
+    }
+
+    function getEmbeddedUsers() {
+      try {
+        const el = document.getElementById("embedded-users");
+        const parsed = JSON.parse(el.textContent || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function getUsersRegistry() {
+      const embedded = getEmbeddedUsers();
+      try {
+        const lsRaw = localStorage.getItem(AUTH_USERS_LS_KEY);
+        if (lsRaw) {
+          const lsUsers = JSON.parse(lsRaw);
+          if (Array.isArray(lsUsers) && lsUsers.length > 0) {
+            return lsUsers;
+          }
+        }
+      } catch (e) { /* fallback to embedded */ }
+      return embedded;
+    }
+
+    function saveUsersRegistry(users) {
+      try {
+        localStorage.setItem(AUTH_USERS_LS_KEY, JSON.stringify(users));
+      } catch (e) { /* ignore quota */ }
+    }
+
+    function verifyUserCredentials(username, password) {
+      const target = String(username).trim().toLowerCase();
+      const users = getUsersRegistry();
+      const record = users.find(u => String(u.username).trim().toLowerCase() === target);
+      if (!record) return null;
+
+      if (record.h && record.h === hashPassword(record.username, password)) {
+        return { username: record.username, role: record.role || "user" };
+      }
+      if (record.t && record.t === encodeToken(password)) {
+        return { username: record.username, role: record.role || "user" };
+      }
+      return null;
+    }
+
+    function initAuthSystem() {
+      // Show/Hide password toggle
+      const toggleBtn = document.getElementById("toggle-login-pwd");
+      const pwdInput = document.getElementById("login-password");
+      const pwdIcon = document.getElementById("toggle-login-pwd-icon");
+      toggleBtn.addEventListener("click", () => {
+        const isPwd = pwdInput.type === "password";
+        pwdInput.type = isPwd ? "text" : "password";
+        pwdIcon.className = isPwd ? "fa-solid fa-eye-slash" : "fa-solid fa-eye";
+      });
+
+      // Login form submit
+      document.getElementById("login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const u = document.getElementById("login-username").value.trim();
+        const p = document.getElementById("login-password").value;
+        const errBox = document.getElementById("login-error");
+
+        const verified = verifyUserCredentials(u, p);
+        if (!verified) {
+          errBox.classList.remove("hidden");
+          return;
+        }
+        errBox.classList.add("hidden");
+        currentSessionUser = verified;
+        try {
+          sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(verified));
+        } catch (err) { /* ignore */ }
+        enterWorkspace();
+      });
+
+      // Admin add user form
+      document.getElementById("admin-add-user-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const uname = document.getElementById("new-user-name").value.trim();
+        const upass = document.getElementById("new-user-pass").value;
+        const urole = document.getElementById("new-user-role").value;
+        const msgEl = document.getElementById("admin-form-msg");
+
+        if (!uname || uname.length < 3) {
+          showAdminMsg("Username must be at least 3 characters.", true);
+          return;
+        }
+        if (!upass || upass.length < 4) {
+          showAdminMsg("Password must be at least 4 characters.", true);
+          return;
+        }
+
+        const users = getUsersRegistry();
+        if (users.some(x => x.username.toLowerCase() === uname.toLowerCase())) {
+          showAdminMsg(`Username "${uname}" already exists.`, true);
+          return;
+        }
+
+        users.push({
+          username: uname,
+          role: urole === "admin" ? "admin" : "user",
+          h: hashPassword(uname, upass)
+        });
+
+        saveUsersRegistry(users);
+        renderAdminUsersList();
+        document.getElementById("new-user-name").value = "";
+        document.getElementById("new-user-pass").value = "";
+        showAdminMsg(`User "${uname}" added! Click "Download Updated index.html" to publish to GitHub.`, false);
+      });
+
+      // Check existing session
+      try {
+        const savedSession = sessionStorage.getItem(AUTH_SESSION_KEY);
+        if (savedSession) {
+          const parsed = JSON.parse(savedSession);
+          if (parsed && parsed.username) {
+            currentSessionUser = parsed;
+            enterWorkspace();
+            return;
+          }
+        }
+      } catch (e) { /* ignore */ }
+
+      showLoginView();
+    }
+
+    function showAdminMsg(text, isError) {
+      const el = document.getElementById("admin-form-msg");
+      el.textContent = text;
+      el.className = isError
+        ? "text-xs rounded-lg px-3 py-2 bg-red-950/70 border border-red-700/60 text-red-300"
+        : "text-xs rounded-lg px-3 py-2 bg-emerald-950/70 border border-emerald-700/60 text-emerald-300";
+      el.classList.remove("hidden");
+    }
+
+    function showLoginView() {
+      document.getElementById("view-login").classList.remove("view-hidden");
+      document.getElementById("view-calculator").classList.add("view-hidden");
+      document.getElementById("view-3d-planner").classList.add("view-hidden");
+      document.getElementById("login-password").value = "";
+    }
+
+    function enterWorkspace() {
+      document.getElementById("view-login").classList.add("view-hidden");
+      document.getElementById("view-3d-planner").classList.add("view-hidden");
+      document.getElementById("view-calculator").classList.remove("view-hidden");
+
+      document.getElementById("header-username-text").textContent = currentSessionUser.username;
+      const adminBtn = document.getElementById("btnManageUsers");
+      if (currentSessionUser.role === "admin") {
+        adminBtn.classList.remove("view-hidden");
+      } else {
+        adminBtn.classList.add("view-hidden");
+      }
+    }
+
+    function logoutSession() {
+      if (typeof stopPlayback === "function") stopPlayback();
+      currentSessionUser = null;
+      try {
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+      } catch (e) { /* ignore */ }
+      closeAdminModal();
+      showLoginView();
+    }
+
+    // View Switching (Calculator <-> 3D Planner)
+    function switchTo3DPlanner() {
+      document.getElementById("view-calculator").classList.add("view-hidden");
+      document.getElementById("view-3d-planner").classList.remove("view-hidden");
+      // Initialize Three.js lazily or force clean resize once visible
+      setTimeout(() => {
+        if (typeof ensureThreeJSReady === "function") {
+          ensureThreeJSReady();
+        }
+      }, 30);
+    }
+
+    function switchToCalculator() {
+      if (typeof stopPlayback === "function") stopPlayback();
+      document.getElementById("view-3d-planner").classList.add("view-hidden");
+      document.getElementById("view-calculator").classList.remove("view-hidden");
+    }
+
+    // Admin Users Modal Functions
+    function openAdminModal() {
+      if (!currentSessionUser || currentSessionUser.role !== "admin") return;
+      document.getElementById("admin-form-msg").classList.add("hidden");
+      renderAdminUsersList();
+      document.getElementById("admin-users-modal").classList.remove("hidden");
+    }
+
+    function closeAdminModal() {
+      document.getElementById("admin-users-modal").classList.add("hidden");
+    }
+
+    function renderAdminUsersList() {
+      const container = document.getElementById("admin-users-list");
+      const users = getUsersRegistry();
+      const adminCount = users.filter(u => u.role === "admin").length;
+
+      container.innerHTML = users.map((u, idx) => {
+        const isSelf = currentSessionUser && u.username.toLowerCase() === currentSessionUser.username.toLowerCase();
+        const isLastAdmin = u.role === "admin" && adminCount <= 1;
+        const canDelete = !isSelf && !isLastAdmin;
+        const roleBadge = u.role === "admin"
+          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-700/60 font-semibold">Admin</span>`
+          : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-semibold">User</span>`;
+
+        return `
+          <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-2.5 min-w-0">
+              <i class="fa-solid fa-user-shield text-slate-400 text-xs"></i>
+              <span class="text-xs font-semibold text-white truncate">${u.username}</span>
+              ${roleBadge}
+              ${isSelf ? '<span class="text-[10px] text-emerald-400 font-medium">(You)</span>' : ''}
+            </div>
+            ${canDelete
+              ? `<button type="button" onclick="deleteUserAccount(${idx})" class="px-2.5 py-1 bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-800/60 rounded-lg text-[11px] font-semibold cursor-pointer transition">Delete</button>`
+              : `<span class="text-[10px] text-slate-500 italic">Protected</span>`
+            }
+          </div>
+        `;
+      }).join("");
+    }
+
+    function deleteUserAccount(idx) {
+      const users = getUsersRegistry();
+      if (!users[idx]) return;
+      const target = users[idx];
+      const adminCount = users.filter(u => u.role === "admin").length;
+      if (currentSessionUser && target.username.toLowerCase() === currentSessionUser.username.toLowerCase()) return;
+      if (target.role === "admin" && adminCount <= 1) return;
+
+      users.splice(idx, 1);
+      saveUsersRegistry(users);
+      renderAdminUsersList();
+      showAdminMsg(`Removed user "${target.username}". Download updated index.html to publish.`, false);
+    }
+
+    function downloadUpdatedHtmlForGitHub() {
+      const users = getUsersRegistry();
+      const jsonBlock = JSON.stringify(users, null, 2);
+      const regex = /(<script id="embedded-users" type="application\/json">)[\s\S]*?(<\/script>)/;
+
+      if (!pristineHtmlSnapshot || !regex.test(pristineHtmlSnapshot)) {
+        showAdminMsg("Could not locate embedded users block in HTML snapshot.", true);
+        return;
+      }
+
+      const updatedHtml = pristineHtmlSnapshot.replace(regex, `$1\n${jsonBlock}\n  $2`);
+      const blob = new Blob([updatedHtml], { type: "text/html;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showAdminMsg("Downloaded updated index.html! Replace it in your GitHub repo.", false);
+    }
+  </script>
+
+  <!-- ========================================================================
+       SCRIPT 2: AUTOMATIC PACKING & CBM CALCULATOR (100% PRESERVED LOGIC)
+       ======================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_STD_KEY = "export_packing_standards_v1";
+      const STORAGE_LIST_KEY = "export_packing_list_v1";
+      const CM_PER_INCH = 2.54;
+      const CFT_PER_CBM = 35.3147;
+      const FLAP_FACTOR = 1.15;
+
+      const DEFAULT_STANDARDS = {
+        ply5: 1.0,
+        ply7: 1.6,
+        maxTargetWt: 18.0,
+        cushMetal: 1.5,
+        cushWood: 2.0,
+        cushGlass: 4.0,
+        cushMix: 2.5,
+        mailInner: 3.0,
+        mailMaster: 1.5,
+        mailWtPct: 5.0,
+        gsm5: 750,
+        gsm7: 1100,
+        wtMetal: 4.0,
+        wtWood: 5.0,
+        wtGlass: 10.0,
+        wtMix: 6.0
+      };
+
+      const MATERIAL_LABELS = {
+        metal: "Metal",
+        wood: "Wood",
+        glass: "Glass/Fragile",
+        mix: "Mix Decor"
+      };
+
+      const PACK_LABELS = {
+        normal: "Normal Export",
+        mailorder: "Mail-Order / Drop-Test"
+      };
+
+      let standards = loadStandards();
+      let packingList = loadPackingList();
+      let currentUnit = "in";
+      let lastCalculation = null;
+
+      const el = (id) => document.getElementById(id);
+
+      const stdInputs = {
+        ply5: el("stdPly5"),
+        ply7: el("stdPly7"),
+        maxTargetWt: el("stdMaxWt"),
+        cushMetal: el("stdCushMetal"),
+        cushWood: el("stdCushWood"),
+        cushGlass: el("stdCushGlass"),
+        cushMix: el("stdCushMix"),
+        mailInner: el("stdMailInner"),
+        mailMaster: el("stdMailMaster"),
+        mailWtPct: el("stdMailWtPct"),
+        gsm5: el("stdGsm5"),
+        gsm7: el("stdGsm7"),
+        wtMetal: el("stdWtMetal"),
+        wtWood: el("stdWtWood"),
+        wtGlass: el("stdWtGlass"),
+        wtMix: el("stdWtMix")
+      };
+
+      function loadStandards() {
+        try {
+          const saved = localStorage.getItem(STORAGE_STD_KEY);
+          return saved ? Object.assign({}, DEFAULT_STANDARDS, JSON.parse(saved)) : Object.assign({}, DEFAULT_STANDARDS);
+        } catch (e) {
+          return Object.assign({}, DEFAULT_STANDARDS);
+        }
+      }
+
+      function saveStandards() {
+        try {
+          localStorage.setItem(STORAGE_STD_KEY, JSON.stringify(standards));
+        } catch (e) { /* Ignore */ }
+      }
+
+      function loadPackingList() {
+        try {
+          const saved = localStorage.getItem(STORAGE_LIST_KEY);
+          return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function savePackingList() {
+        try {
+          localStorage.setItem(STORAGE_LIST_KEY, JSON.stringify(packingList));
+        } catch (e) { /* Ignore */ }
+      }
+
+      function showToast(msg) {
+        const toast = el("toast");
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => toast.classList.remove("show"), 2200);
+      }
+
+      function copyTextToClipboard(text, successMsg) {
+        const fallbackCopy = () => {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try {
+            document.execCommand("copy");
+            showToast(successMsg || "Copied!");
+          } catch (err) {
+            showToast("Copy failed. Please copy manually.");
+          }
+          document.body.removeChild(ta);
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(successMsg || "Copied!"),
+            () => fallbackCopy()
+          );
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      function fmtDimCm(l, w, h) {
+        return `${l.toFixed(1)} × ${w.toFixed(1)} × ${h.toFixed(1)} cm`;
+      }
+
+      function fmtDimIn(l, w, h) {
+        return `${(l / CM_PER_INCH).toFixed(2)} × ${(w / CM_PER_INCH).toFixed(2)} × ${(h / CM_PER_INCH).toFixed(2)} in`;
+      }
+
+      function calcBoxWeightKg(lCm, wCm, hCm, gsm) {
+        const areaM2 = (2 * (lCm * wCm + wCm * hCm + hCm * lCm)) / 10000;
+        return areaM2 * FLAP_FACTOR * (gsm / 1000);
+      }
+
+      function findOptimalLayout(n, uL, uW, uH) {
+        let best = { a: n, b: 1, c: 1, score: Infinity };
+        for (let a = 1; a <= n; a++) {
+          if (n % a !== 0) continue;
+          const rem = n / a;
+          for (let b = 1; b <= rem; b++) {
+            if (rem % b !== 0) continue;
+            const c = rem / b;
+            const mL = uL * a;
+            const mW = uW * b;
+            const mH = uH * c;
+            const maxDim = Math.max(mL, mW, mH);
+            const surface = 2 * (mL * mW + mW * mH + mH * mL);
+            const oversizePenalty = maxDim > 75 ? (maxDim - 75) * 500 : 0;
+            const score = surface + oversizePenalty;
+            if (score < best.score) {
+              best = { a, b, c, score };
+            }
+          }
+        }
+        return best;
+      }
+
+      function computePackingForPcs(pcs, manualDims) {
+        const rawL = Math.max(0.1, parseFloat(el("prodL").value) || 0);
+        const rawW = Math.max(0.1, parseFloat(el("prodW").value) || 0);
+        const rawH = Math.max(0.1, parseFloat(el("prodH").value) || 0);
+        const prodWt = Math.max(0.01, parseFloat(el("prodWt").value) || 0);
+        const material = el("materialType").value;
+        const packType = el("packingType").value;
+        const useInner = el("useInnerBox").checked;
+
+        const prodL = currentUnit === "in" ? rawL * CM_PER_INCH : rawL;
+        const prodW = currentUnit === "in" ? rawW * CM_PER_INCH : rawW;
+        const prodH = currentUnit === "in" ? rawH * CM_PER_INCH : rawH;
+
+        const cushMap = {
+          metal: standards.cushMetal,
+          wood: standards.cushWood,
+          glass: standards.cushGlass,
+          mix: standards.cushMix
+        };
+        const wtPctMap = {
+          metal: standards.wtMetal,
+          wood: standards.wtWood,
+          glass: standards.wtGlass,
+          mix: standards.wtMix
+        };
+
+        const matCush = cushMap[material] || 2.0;
+        const matWtPct = wtPctMap[material] || 5.0;
+        const isMailOrder = packType === "mailorder";
+
+        const extraInner = isMailOrder ? standards.mailInner : 0;
+        const extraMaster = isMailOrder ? standards.mailMaster : 0;
+        const totalCushWtPct = matWtPct + (isMailOrder ? standards.mailWtPct : 0);
+
+        let innerL = 0, innerW = 0, innerH = 0;
+        let unitL, unitW, unitH;
+
+        if (useInner) {
+          innerL = prodL + matCush + extraInner + standards.ply5;
+          innerW = prodW + matCush + extraInner + standards.ply5;
+          innerH = prodH + matCush + extraInner + standards.ply5;
+          unitL = innerL;
+          unitW = innerW;
+          unitH = innerH;
+        } else {
+          unitL = prodL + matCush + extraInner;
+          unitW = prodW + matCush + extraInner;
+          unitH = prodH + matCush + extraInner;
+        }
+
+        let layout;
+        if (manualDims) {
+          layout = { a: manualDims.a, b: manualDims.b, c: manualDims.c };
+          pcs = layout.a * layout.b * layout.c;
+        } else {
+          layout = findOptimalLayout(pcs, unitL, unitW, unitH);
+        }
+
+        const masterL = unitL * layout.a + standards.ply7 + extraMaster;
+        const masterW = unitW * layout.b + standards.ply7 + extraMaster;
+        const masterH = unitH * layout.c + standards.ply7 + extraMaster;
+
+        const cbm = (masterL * masterW * masterH) / 1000000;
+        const cft = cbm * CFT_PER_CBM;
+
+        const netWt = prodWt * pcs;
+        const innerBoxWtTotal = useInner ? calcBoxWeightKg(innerL, innerW, innerH, standards.gsm5) * pcs : 0;
+        const masterCartonWt = calcBoxWeightKg(masterL, masterW, masterH, standards.gsm7);
+        const totalCartonWt = innerBoxWtTotal + masterCartonWt;
+        const cushionWt = netWt * (totalCushWtPct / 100);
+        const grossWt = netWt + totalCartonWt + cushionWt;
+
+        return {
+          itemCode: (el("itemCode").value || "Untitled Item").trim(),
+          rawL, rawW, rawH,
+          unit: currentUnit,
+          prodL, prodW, prodH, prodWt,
+          material, packType, useInner,
+          pcs, layout,
+          innerL, innerW, innerH,
+          masterL, masterW, masterH,
+          cbm, cft,
+          netWt, totalCartonWt, cushionWt, grossWt
+        };
+      }
+
+      function autoSuggestPieces() {
+        const practicalCounts = [1, 2, 4, 6, 8, 9, 12, 16, 18, 24, 30, 36, 48];
+        const maxWt = standards.maxTargetWt || 18;
+        let bestPcs = 1;
+        let bestScore = -Infinity;
+
+        for (const n of practicalCounts) {
+          const res = computePackingForPcs(n, null);
+          const maxDim = Math.max(res.masterL, res.masterW, res.masterH);
+          if (res.grossWt > 22 && n > 1) continue;
+
+          let score = 0;
+          if (res.grossWt >= 14.5 && res.grossWt <= Math.max(20, maxWt)) {
+            score += 100 - Math.abs(res.grossWt - maxWt) * 3;
+          } else if (res.grossWt < 14.5) {
+            score += 50 + res.grossWt * 2;
+          } else {
+            score += 40 - (res.grossWt - 20) * 10;
+          }
+
+          if (maxDim > 75) {
+            score -= (maxDim - 75) * 1.5;
+          }
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestPcs = n;
+          }
+        }
+
+        el("manualLayoutToggle").checked = false;
+        el("manualLayoutInputs").style.display = "none";
+        el("pcsPerMaster").value = bestPcs;
+        updateLiveCalculation();
+        showToast(`Auto-suggested ${bestPcs} pcs / master carton`);
+      }
+
+      function updateLiveCalculation() {
+        const isManual = el("manualLayoutToggle").checked;
+        let pcs = Math.max(1, parseInt(el("pcsPerMaster").value, 10) || 1);
+        let manualDims = null;
+
+        if (isManual) {
+          const a = Math.max(1, parseInt(el("layL").value, 10) || 1);
+          const b = Math.max(1, parseInt(el("layW").value, 10) || 1);
+          const c = Math.max(1, parseInt(el("layH").value, 10) || 1);
+          manualDims = { a, b, c };
+          pcs = a * b * c;
+          el("pcsPerMaster").value = pcs;
+        }
+
+        const res = computePackingForPcs(pcs, manualDims);
+        lastCalculation = res;
+
+        el("autoLayoutHint").textContent = `${isManual ? "Manual" : "Auto"}: ${res.layout.a} × ${res.layout.b} × ${res.layout.c}`;
+        el("outLayoutBadge").textContent = `${res.layout.a}×${res.layout.b}×${res.layout.c} (${res.pcs} pcs)`;
+
+        if (res.useInner) {
+          el("innerTag").textContent = "5-Ply Active";
+          el("innerTag").style.color = "var(--teal)";
+          el("outInnerCm").textContent = fmtDimCm(res.innerL, res.innerW, res.innerH);
+          el("outInnerIn").textContent = fmtDimIn(res.innerL, res.innerW, res.innerH);
+        } else {
+          el("innerTag").textContent = "Disabled";
+          el("innerTag").style.color = "var(--text-light)";
+          el("outInnerCm").textContent = "N/A — Direct Master";
+          el("outInnerIn").textContent = "No 5-Ply Inner Box";
+        }
+
+        el("outMasterCm").textContent = fmtDimCm(res.masterL, res.masterW, res.masterH);
+        el("outMasterIn").textContent = fmtDimIn(res.masterL, res.masterW, res.masterH);
+
+        el("outCbm").textContent = `${res.cbm.toFixed(4)} CBM`;
+        el("outCft").textContent = `${res.cft.toFixed(2)} CFT`;
+        el("est20gp").textContent = res.cbm > 0 ? `${Math.floor(28 / res.cbm)} ctns` : "0 ctns";
+        el("est40gp").textContent = res.cbm > 0 ? `${Math.floor(58 / res.cbm)} ctns` : "0 ctns";
+        el("est40hc").textContent = res.cbm > 0 ? `${Math.floor(68 / res.cbm)} ctns` : "0 ctns";
+
+        el("outPcsSummary").textContent = `${res.pcs} pcs / ctn`;
+        el("outGrossWt").textContent = `${res.grossWt.toFixed(2)} kg`;
+        el("outNetWt").textContent = `${res.netWt.toFixed(2)} kg`;
+        el("outCartonWt").textContent = `${res.totalCartonWt.toFixed(2)} kg`;
+        el("outCushionWt").textContent = `${res.cushionWt.toFixed(2)} kg`;
+
+        const badge = el("weightStatusBadge");
+        badge.className = "badge";
+        if (res.grossWt >= 15 && res.grossWt <= 20) {
+          badge.classList.add("badge-green");
+          badge.textContent = "✓ Optimal Weight (15–20 kg)";
+        } else if (res.grossWt < 15) {
+          badge.classList.add("badge-blue");
+          badge.textContent = "Light Carton (< 15 kg)";
+        } else if (res.grossWt <= 24) {
+          badge.classList.add("badge-amber");
+          badge.textContent = "⚠ Heavy Carton (> 20 kg)";
+        } else {
+          badge.classList.add("badge-red");
+          badge.textContent = "⚠ Overweight Alert (> 24 kg)";
+        }
+      }
+
+      function formatBuyerEmail(item) {
+        const innerStr = item.useInner
+          ? `${fmtDimIn(item.innerL, item.innerW, item.innerH)} (${fmtDimCm(item.innerL, item.innerW, item.innerH)})`
+          : "N/A (Direct Master Packing)";
+
+        return [
+          `PACKING & CBM SUMMARY`,
+          `----------------------------------------`,
+          `Item Code / Name : ${item.itemCode}`,
+          `Material         : ${MATERIAL_LABELS[item.material]}`,
+          `Packing Standard : ${PACK_LABELS[item.packType]}`,
+          `Product Size     : ${item.rawL} × ${item.rawW} × ${item.rawH} ${item.unit}`,
+          `5-Ply Inner Box  : ${innerStr}`,
+          `7-Ply Master Ctn : ${fmtDimIn(item.masterL, item.masterW, item.masterH)} (${fmtDimCm(item.masterL, item.masterW, item.masterH)})`,
+          `Pcs / Master Ctn : ${item.pcs} pcs (Layout: ${item.layout.a}×${item.layout.b}×${item.layout.c})`,
+          `Master CBM       : ${item.cbm.toFixed(4)} CBM (${item.cft.toFixed(2)} CFT)`,
+          `Net Weight       : ${item.netWt.toFixed(2)} kg`,
+          `Est. Gross Wt    : ${item.grossWt.toFixed(2)} kg`
+        ].join("\n");
+      }
+
+      function formatPashaRow(item) {
+        const innerIn = item.useInner ? fmtDimIn(item.innerL, item.innerW, item.innerH) : "N/A";
+        const innerCm = item.useInner ? fmtDimCm(item.innerL, item.innerW, item.innerH) : "N/A";
+        return [
+          item.itemCode,
+          MATERIAL_LABELS[item.material],
+          PACK_LABELS[item.packType],
+          `${item.rawL}x${item.rawW}x${item.rawH} ${item.unit}`,
+          item.pcs,
+          innerIn,
+          innerCm,
+          fmtDimIn(item.masterL, item.masterW, item.masterH),
+          fmtDimCm(item.masterL, item.masterW, item.masterH),
+          item.cbm.toFixed(4),
+          item.netWt.toFixed(2),
+          item.grossWt.toFixed(2)
+        ].join("\t");
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderPackingList() {
+        const tbody = el("packingTableBody");
+        const tfoot = el("packingTableFoot");
+        el("listCount").textContent = packingList.length;
+
+        if (packingList.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="10" class="empty-state">
+                No items added yet. Calculate an item above and click <strong>"+ Add to Packing List"</strong> to build your export sheet.
+              </td>
+            </tr>`;
+          tfoot.style.display = "none";
+          return;
+        }
+
+        let totalPcs = 0, totalCbm = 0, totalNet = 0, totalGross = 0;
+
+        tbody.innerHTML = packingList.map((item, idx) => {
+          totalPcs += item.pcs;
+          totalCbm += item.cbm;
+          totalNet += item.netWt;
+          totalGross += item.grossWt;
+
+          const innerHtml = item.useInner
+            ? `<div><strong>${fmtDimIn(item.innerL, item.innerW, item.innerH)}</strong></div><div style="color:var(--text-light);font-size:0.75rem;">${fmtDimCm(item.innerL, item.innerW, item.innerH)}</div>`
+            : `<span style="color:var(--text-light);">Direct Master</span>`;
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(item.itemCode)}</strong></td>
+              <td>
+                <div>${MATERIAL_LABELS[item.material]}</div>
+                <div style="color:var(--text-light);font-size:0.74rem;">${PACK_LABELS[item.packType]}</div>
+              </td>
+              <td>${item.rawL} × ${item.rawW} × ${item.rawH} ${item.unit}</td>
+              <td><strong>${item.pcs}</strong></td>
+              <td>${innerHtml}</td>
+              <td>
+                <div><strong>${fmtDimIn(item.masterL, item.masterW, item.masterH)}</strong></div>
+                <div style="color:var(--text-light);font-size:0.75rem;">${fmtDimCm(item.masterL, item.masterW, item.masterH)}</div>
+              </td>
+              <td><strong>${item.cbm.toFixed(4)}</strong></td>
+              <td>${item.netWt.toFixed(2)} kg</td>
+              <td><strong>${item.grossWt.toFixed(2)} kg</strong></td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn btn-outline btn-sm" data-copy-idx="${idx}" title="Copy Row for Pasha/Excel">Copy</button>
+                <button type="button" class="btn btn-danger-outline btn-sm" data-del-idx="${idx}" title="Delete Item">✕</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        tfoot.style.display = "table-footer-group";
+        el("footTotalItems").textContent = packingList.length;
+        el("footTotalPcs").textContent = totalPcs;
+        el("footTotalCbm").textContent = totalCbm.toFixed(4);
+        el("footAvgCbm").textContent = (totalCbm / packingList.length).toFixed(4);
+        el("footTotalNet").textContent = `${totalNet.toFixed(2)} kg`;
+        el("footTotalGross").textContent = `${totalGross.toFixed(2)} kg`;
+      }
+
+      function exportToCsv() {
+        if (packingList.length === 0) {
+          showToast("Packing list is empty!");
+          return;
+        }
+
+        const headers = [
+          "Item Code / Name", "Material", "Packing Type", "Product Size",
+          "Pcs per Master", "5-Ply Inner (in)", "5-Ply Inner (cm)",
+          "7-Ply Master (in)", "7-Ply Master (cm)", "Master CBM",
+          "Net Weight (kg)", "Est. Gross Weight (kg)"
+        ];
+
+        const csvEscape = (val) => `"${String(val).replace(/"/g, '""')}"`;
+
+        const rows = packingList.map((item) => [
+          item.itemCode,
+          MATERIAL_LABELS[item.material],
+          PACK_LABELS[item.packType],
+          `${item.rawL} x ${item.rawW} x ${item.rawH} ${item.unit}`,
+          item.pcs,
+          item.useInner ? fmtDimIn(item.innerL, item.innerW, item.innerH) : "N/A",
+          item.useInner ? fmtDimCm(item.innerL, item.innerW, item.innerH) : "N/A",
+          fmtDimIn(item.masterL, item.masterW, item.masterH),
+          fmtDimCm(item.masterL, item.masterW, item.masterH),
+          item.cbm.toFixed(4),
+          item.netWt.toFixed(2),
+          item.grossWt.toFixed(2)
+        ].map(csvEscape).join(","));
+
+        const csvContent = "\uFEFF" + [headers.map(csvEscape).join(","), ...rows].join("\r\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const dateStr = new Date().toISOString().slice(0, 10);
+        link.href = url;
+        link.download = `Export_Packing_CBM_${dateStr}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast("CSV downloaded for Excel!");
+      }
+
+      function populateStandardsUI() {
+        Object.keys(stdInputs).forEach((key) => {
+          stdInputs[key].value = standards[key];
+        });
+      }
+
+      function readStandardsFromUI() {
+        Object.keys(stdInputs).forEach((key) => {
+          const val = parseFloat(stdInputs[key].value);
+          standards[key] = isNaN(val) ? DEFAULT_STANDARDS[key] : val;
+        });
+        saveStandards();
+        updateLiveCalculation();
+      }
+
+      el("btnToggleStandards").addEventListener("click", () => {
+        el("standardsPanel").classList.toggle("open");
+      });
+      el("btnCloseStandards").addEventListener("click", () => {
+        el("standardsPanel").classList.remove("open");
+      });
+      el("btnResetStandards").addEventListener("click", () => {
+        standards = Object.assign({}, DEFAULT_STANDARDS);
+        saveStandards();
+        populateStandardsUI();
+        updateLiveCalculation();
+        showToast("Factory standards reset to defaults");
+      });
+
+      Object.values(stdInputs).forEach((inp) => {
+        inp.addEventListener("input", readStandardsFromUI);
+      });
+
+      function setUnit(newUnit) {
+        if (currentUnit === newUnit) return;
+        const factor = newUnit === "cm" ? CM_PER_INCH : 1 / CM_PER_INCH;
+        ["prodL", "prodW", "prodH"].forEach((id) => {
+          const val = parseFloat(el(id).value);
+          if (!isNaN(val) && val > 0) {
+            el(id).value = (val * factor).toFixed(2);
+          }
+        });
+        currentUnit = newUnit;
+        el("unitIn").classList.toggle("active", newUnit === "in");
+        el("unitCm").classList.toggle("active", newUnit === "cm");
+        el("unitLabelBadge").textContent = newUnit === "in" ? "in Inches" : "in Centimeters";
+        updateLiveCalculation();
+      }
+
+      el("unitIn").addEventListener("click", () => setUnit("in"));
+      el("unitCm").addEventListener("click", () => setUnit("cm"));
+
+      ["itemCode", "prodL", "prodW", "prodH", "prodWt", "materialType", "packingType", "useInnerBox", "pcsPerMaster", "layL", "layW", "layH"].forEach((id) => {
+        el(id).addEventListener("input", updateLiveCalculation);
+        el(id).addEventListener("change", updateLiveCalculation);
+      });
+
+      el("manualLayoutToggle").addEventListener("change", (e) => {
+        const show = e.target.checked;
+        el("manualLayoutInputs").style.display = show ? "grid" : "none";
+        if (show && lastCalculation) {
+          el("layL").value = lastCalculation.layout.a;
+          el("layW").value = lastCalculation.layout.b;
+          el("layH").value = lastCalculation.layout.c;
+        }
+        updateLiveCalculation();
+      });
+
+      el("btnAutoSuggest").addEventListener("click", autoSuggestPieces);
+
+      const sampleItems = [
+        { code: "HD-GL-2088 Hurricane Glass Vase", l: 6.5, w: 6.5, h: 11, wt: 1.8, mat: "glass", pack: "mailorder", unit: "in" },
+        { code: "HD-WD-4410 Mango Wood Bowl", l: 12, w: 12, h: 5, wt: 1.4, mat: "wood", pack: "normal", unit: "in" },
+        { code: "HD-MT-1042 Brass Lantern", l: 8, w: 8, h: 12, wt: 2.2, mat: "metal", pack: "normal", unit: "in" }
+      ];
+      let sampleIdx = 0;
+
+      el("btnLoadSample").addEventListener("click", () => {
+        const s = sampleItems[sampleIdx % sampleItems.length];
+        sampleIdx++;
+        currentUnit = s.unit;
+        el("unitIn").classList.add("active");
+        el("unitCm").classList.remove("active");
+        el("unitLabelBadge").textContent = "in Inches";
+        el("itemCode").value = s.code;
+        el("prodL").value = s.l;
+        el("prodW").value = s.w;
+        el("prodH").value = s.h;
+        el("prodWt").value = s.wt;
+        el("materialType").value = s.mat;
+        el("packingType").value = s.pack;
+        el("useInnerBox").checked = true;
+        autoSuggestPieces();
+        showToast(`Loaded sample: ${s.code}`);
+      });
+
+      el("btnCopyEmail").addEventListener("click", () => {
+        if (lastCalculation) {
+          copyTextToClipboard(formatBuyerEmail(lastCalculation), "Copied for Buyer Email!");
+        }
+      });
+
+      el("btnCopyPasha").addEventListener("click", () => {
+        if (lastCalculation) {
+          copyTextToClipboard(formatPashaRow(lastCalculation), "Copied row for Pasha / Excel!");
+        }
+      });
+
+      el("btnAddToList").addEventListener("click", () => {
+        if (!lastCalculation) return;
+        packingList.push(Object.assign({}, lastCalculation));
+        savePackingList();
+        renderPackingList();
+        showToast(`Added "${lastCalculation.itemCode}" to list`);
+      });
+
+      el("packingTableBody").addEventListener("click", (e) => {
+        const copyBtn = e.target.closest("[data-copy-idx]");
+        if (copyBtn) {
+          const idx = parseInt(copyBtn.getAttribute("data-copy-idx"), 10);
+          copyTextToClipboard(formatPashaRow(packingList[idx]), "Row copied for Pasha / Excel!");
+          return;
+        }
+        const delBtn = e.target.closest("[data-del-idx]");
+        if (delBtn) {
+          const idx = parseInt(delBtn.getAttribute("data-del-idx"), 10);
+          packingList.splice(idx, 1);
+          savePackingList();
+          renderPackingList();
+          showToast("Item removed");
+        }
+      });
+
+      el("btnCopyTable").addEventListener("click", () => {
+        if (packingList.length === 0) {
+          showToast("Packing list is empty!");
+          return;
+        }
+        const header = [
+          "Item Code/Name", "Material", "Packing Type", "Product Size", "Pcs/Ctn",
+          "5-Ply Inner (in)", "5-Ply Inner (cm)", "7-Ply Master (in)", "7-Ply Master (cm)",
+          "CBM", "Net Wt (kg)", "Gross Wt (kg)"
+        ].join("\t");
+        const body = packingList.map(formatPashaRow).join("\n");
+        copyTextToClipboard(`${header}\n${body}`, "Full table copied for Excel / Pasha!");
+      });
+
+      el("btnExportCsv").addEventListener("click", exportToCsv);
+
+      el("btnClearList").addEventListener("click", () => {
+        if (packingList.length === 0) {
+          showToast("List is already empty");
+          return;
+        }
+        el("confirmModal").classList.add("open");
+      });
+
+      el("modalCancel").addEventListener("click", () => {
+        el("confirmModal").classList.remove("open");
+      });
+
+      el("modalConfirm").addEventListener("click", () => {
+        packingList = [];
+        savePackingList();
+        renderPackingList();
+        el("confirmModal").classList.remove("open");
+        showToast("Packing list cleared");
+      });
+
+      populateStandardsUI();
+      updateLiveCalculation();
+      renderPackingList();
+    })();
+  </script>
+
+  <!-- ========================================================================
+       SCRIPT 3: CARGOPACK 3D PRO (3D CONTAINER STUFFING PLANNER)
+       ======================================================================== -->
+  <script>
+    const CONTAINERS = {
+      '20ft': { name: "20' Standard", l: 5.90, w: 2.35, h: 2.39, cbm: 33.14 },
+      '40ft': { name: "40' Standard", l: 12.03, w: 2.35, h: 2.39, cbm: 67.57 },
+      '40hc': { name: "40' High Cube", l: 12.03, w: 2.35, h: 2.69, cbm: 76.05 }
+    };
+
+    const SKU_PALETTE = [
+      "#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899",
+      "#8b5cf6", "#06b6d4", "#84cc16", "#f97316", "#ef4444",
+      "#3b82f6", "#14b8a6", "#eab308", "#d946ef", "#22c55e",
+      "#f43f5e", "#a855f7", "#0284c7", "#65a30d", "#ea580c",
+      "#dc2626", "#7c3aed", "#0d9488", "#ca8a04", "#db2777",
+      "#2563eb", "#16a34a", "#e11d48", "#0891b2", "#4d7c0f"
+    ];
+
+    let rawItemsData = [];
+    let packedResult = null;
+    let currentStepIndex = 0;
+    let isPlaying = false;
+    let playTimer = null;
+    let isPackingBusy = false;
+
+    let threeInitialized = false;
+    let scene, camera, renderer, controls, raycaster, mouse;
+    let containerMeshGroup = new THREE.Group();
+    let boxesMeshGroup = new THREE.Group();
+    let allBoxMeshes = [];
+
+    const geoCache = new Map();
+    const edgeGeoCache = new Map();
+    const normalMatCache = new Map();
+    const highlightMatCache = new Map();
+    const normalEdgeMat = new THREE.LineBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.42 });
+    const highlightEdgeMat = new THREE.LineBasicMaterial({ color: 0xfef08a, transparent: false, opacity: 1.0 });
+
+    function showPlannerModal(title, message) {
+      document.getElementById('planner-modal-title').innerText = title;
+      document.getElementById('planner-modal-message').innerText = message;
+      document.getElementById('planner-modal').classList.remove('hidden');
+    }
+
+    function closePlannerModal() {
+      document.getElementById('planner-modal').classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateContainerInfoDisplay();
+      window.addEventListener('resize', onWindowResize);
+
+      document.getElementById('container-select').addEventListener('change', () => {
+        updateContainerInfoDisplay();
+        if (threeInitialized) updateContainerWireframe();
+        if (rawItemsData.length > 0 && !isPackingBusy) {
+          runPackingAlgorithmAsync();
+        }
+      });
+
+      const dz = document.getElementById('csv-dropzone');
+      dz.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dz.classList.add('border-indigo-400', 'bg-indigo-950/30');
+      });
+      dz.addEventListener('dragleave', () => {
+        dz.classList.remove('border-indigo-400', 'bg-indigo-950/30');
+      });
+      dz.addEventListener('drop', () => {
+        dz.classList.remove('border-indigo-400', 'bg-indigo-950/30');
+      });
+    });
+
+    function updateContainerInfoDisplay() {
+      const spec = CONTAINERS[document.getElementById('container-select').value];
+      document.getElementById('container-dims-hint').innerText = `${spec.l.toFixed(2)} × ${spec.w.toFixed(2)} × ${spec.h.toFixed(2)} m`;
+      document.getElementById('stat-container-vol').innerText = `${spec.cbm.toFixed(2)} CBM`;
+    }
+
+    function ensureThreeJSReady() {
+      if (!threeInitialized) {
+        initThreeJS();
+      } else {
+        onWindowResize();
+      }
+    }
+
+    function initThreeJS() {
+      const container = document.getElementById('canvas-container');
+      if (!container || container.clientWidth === 0 || container.clientHeight === 0) return;
+
+      threeInitialized = true;
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f172a);
+
+      camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 200);
+      camera.position.set(16.5, 9.5, 13.5);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxDistance = 65;
+      controls.minDistance = 2;
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+      scene.add(ambientLight);
+
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.75);
+      dirLight1.position.set(18, 30, 22);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0x94a3b8, 0.45);
+      dirLight2.position.set(-18, 14, -18);
+      scene.add(dirLight2);
+
+      const gridHelper = new THREE.GridHelper(36, 36, 0x334155, 0x1e293b);
+      gridHelper.position.set(6, -0.02, 1.2);
+      scene.add(gridHelper);
+
+      scene.add(containerMeshGroup);
+      scene.add(boxesMeshGroup);
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+      renderer.domElement.addEventListener('mousemove', onCanvasMouseMove);
+      renderer.domElement.addEventListener('mouseleave', () => {
+        document.getElementById('box-tooltip').classList.add('hidden');
+      });
+
+      updateContainerWireframe();
+      animateThree();
+    }
+
+    function createFloorLabelMesh(text, bgColor, textColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = textColor;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12);
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 52px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
+      const geo = new THREE.PlaneGeometry(1.9, 0.48);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.rotation.z = Math.PI / 2;
+      return mesh;
+    }
+
+    function updateContainerWireframe() {
+      containerMeshGroup.clear();
+      const spec = CONTAINERS[document.getElementById('container-select').value];
+      const L = spec.l, W = spec.w, H = spec.h;
+
+      const boxGeo = new THREE.BoxGeometry(L, H, W);
+      const shellMat = new THREE.MeshBasicMaterial({
+        color: 0x6366f1,
+        transparent: true,
+        opacity: 0.045,
+        depthWrite: false,
+        side: THREE.BackSide
+      });
+      const shellMesh = new THREE.Mesh(boxGeo, shellMat);
+      shellMesh.position.set(L / 2, H / 2, W / 2);
+      containerMeshGroup.add(shellMesh);
+
+      const edges = new THREE.EdgesGeometry(boxGeo);
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.85 });
+      const wireframeBox = new THREE.LineSegments(edges, lineMat);
+      wireframeBox.position.set(L / 2, H / 2, W / 2);
+      containerMeshGroup.add(wireframeBox);
+
+      const floorGeo = new THREE.PlaneGeometry(L, W);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.85,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(L / 2, 0, W / 2);
+      containerMeshGroup.add(floor);
+
+      const backWallGeo = new THREE.PlaneGeometry(W, H);
+      const backWallMat = new THREE.MeshBasicMaterial({
+        color: 0x4f46e5,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const backWall = new THREE.Mesh(backWallGeo, backWallMat);
+      backWall.rotation.y = Math.PI / 2;
+      backWall.position.set(0.002, H / 2, W / 2);
+      containerMeshGroup.add(backWall);
+
+      const backLabel = createFloorLabelMesh('BACK WALL (START)', 'rgba(30,27,75,0.9)', '#a5b4fc');
+      backLabel.position.set(-0.45, 0.01, W / 2);
+      containerMeshGroup.add(backLabel);
+
+      const doorLabel = createFloorLabelMesh('DOOR END (FRONT)', 'rgba(6,78,59,0.9)', '#6ee7b7');
+      doorLabel.position.set(L + 0.45, 0.01, W / 2);
+      containerMeshGroup.add(doorLabel);
+
+      controls.target.set(L / 2, H / 2, W / 2);
+    }
+
+    function onCanvasMouseMove(event) {
+      if (!threeInitialized || allBoxMeshes.length === 0) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const visibleMeshes = allBoxMeshes.filter(m => m.visible);
+      const intersects = raycaster.intersectObjects(visibleMeshes, false);
+
+      const tooltip = document.getElementById('box-tooltip');
+      if (intersects.length > 0) {
+        const d = intersects[0].object.userData;
+        document.getElementById('tooltip-color').style.backgroundColor = d.color;
+        document.getElementById('tooltip-title').innerText = d.boxName;
+        document.getElementById('tooltip-dims').innerText = `Placed: ${d.l} × ${d.w} × ${d.h} cm`;
+        document.getElementById('tooltip-pos').innerText = `Coords (X,Y,Z): ${d.x}, ${d.y}, ${d.z} cm`;
+        document.getElementById('tooltip-step').innerText = `Carton #${d.orderNum} • Step ${d.stepIndex}`;
+
+        let left = event.clientX - rect.left + 16;
+        let top = event.clientY - rect.top + 16;
+        if (left + 230 > rect.width) left = event.clientX - rect.left - 230;
+        if (top + 100 > rect.height) top = event.clientY - rect.top - 100;
+
+        tooltip.style.left = `${Math.max(8, left)}px`;
+        tooltip.style.top = `${Math.max(8, top)}px`;
+        tooltip.classList.remove('hidden');
+      } else {
+        tooltip.classList.add('hidden');
+      }
+    }
+
+    function animateThree() {
+      requestAnimationFrame(animateThree);
+      if (controls) controls.update();
+      if (renderer && scene && camera) renderer.render(scene, camera);
+    }
+
+    function onWindowResize() {
+      if (!threeInitialized) return;
+      const container = document.getElementById('canvas-container');
+      if (!container || container.clientWidth === 0 || container.clientHeight === 0) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function downloadTemplate() {
+      const csvContent =
+        "Item Name,Length (cm),Width (cm),Height (cm),Quantity,Color\n" +
+        "SKU-101,60,40,40,45,#4f46e5\n" +
+        "SKU-102,50,35,45,60,#10b981\n" +
+        "SKU-103,45,45,38,40,#f59e0b\n" +
+        "SKU-104,38,28,50,30,#ec4899\n";
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "cargopack_template.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      document.getElementById('uploaded-filename').innerText = `Loaded: ${file.name}`;
+      document.getElementById('canvas-status-label').innerText = 'Parsing CSV...';
+
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        worker: false,
+        complete: function(results) {
+          try {
+            if (!results.data || results.data.length === 0) {
+              showPlannerModal("Empty CSV", "The uploaded CSV file contains no rows.");
+              return;
+            }
+
+            const parsed = [];
+            results.data.forEach((row, idx) => {
+              const norm = {};
+              Object.keys(row).forEach(k => {
+                norm[k.trim().toLowerCase()] = row[k];
+              });
+
+              const name = norm['item name'] || norm['item'] || norm['name'] || norm['sku'] || `Item-${idx + 1}`;
+              const l = Math.round(parseFloat(norm['length (cm)'] || norm['length'] || norm['l']));
+              const w = Math.round(parseFloat(norm['width (cm)'] || norm['width'] || norm['w']));
+              const h = Math.round(parseFloat(norm['height (cm)'] || norm['height'] || norm['h']));
+              const qty = parseInt(norm['quantity'] || norm['qty'] || norm['cartons'] || norm['q'], 10);
+
+              let color = (norm['color'] || '').trim();
+              if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) {
+                color = SKU_PALETTE[idx % SKU_PALETTE.length];
+              }
+
+              if (l > 0 && w > 0 && h > 0 && qty > 0 && !isNaN(l) && !isNaN(w) && !isNaN(h) && !isNaN(qty)) {
+                parsed.push({ name: String(name).trim(), l, w, h, qty, color });
+              }
+            });
+
+            if (parsed.length === 0) {
+              showPlannerModal(
+                "Invalid CSV Columns",
+                "No valid cargo rows were detected. Ensure headers include: Item Name, Length (cm), Width (cm), Height (cm), Quantity."
+              );
+              return;
+            }
+
+            rawItemsData = parsed;
+            renderCargoTable();
+            runPackingAlgorithmAsync();
+          } catch (err) {
+            showPlannerModal("Parse Error", "Failed to process CSV data: " + err.message);
+          }
+        },
+        error: function(err) {
+          showPlannerModal("CSV Read Error", err.message);
+        }
+      });
+
+      event.target.value = '';
+    }
+
+    function renderCargoTable() {
+      const tbody = document.getElementById('cargo-table-body');
+      tbody.innerHTML = '';
+
+      if (rawItemsData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-slate-500 italic text-xs">Upload a CSV file to load cargo items.</td></tr>`;
+        document.getElementById('total-items-badge').innerText = '0 units';
+        document.getElementById('total-cbm-badge').innerText = '0.00 CBM';
+        return;
+      }
+
+      let totalQty = 0;
+      let totalCbm = 0;
+      const frag = document.createDocumentFragment();
+
+      rawItemsData.forEach(item => {
+        totalQty += item.qty;
+        totalCbm += (item.l * item.w * item.h * item.qty) / 1000000;
+
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-800/40 transition";
+        tr.innerHTML = `
+          <td class="py-1.5 px-2.5 font-medium text-white flex items-center space-x-2">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 inline-block" style="background-color: ${item.color}"></span>
+            <span class="truncate max-w-[115px]" title="${item.name}">${item.name}</span>
+          </td>
+          <td class="py-1.5 px-2 text-slate-400 font-mono text-[11px]">${item.l}×${item.w}×${item.h}</td>
+          <td class="py-1.5 px-2.5 text-indigo-300 font-bold font-mono text-right">${item.qty}</td>
+        `;
+        frag.appendChild(tr);
+      });
+
+      tbody.appendChild(frag);
+      document.getElementById('total-items-badge').innerText = `${totalQty} units`;
+      document.getElementById('total-cbm-badge').innerText = `${totalCbm.toFixed(2)} CBM`;
+    }
+
+    function getUniqueOrientations(l, w, h) {
+      const raw = [
+        { l: l, w: w, h: h },
+        { l: l, w: h, h: w },
+        { l: w, w: l, h: h },
+        { l: w, w: h, h: l },
+        { l: h, w: l, h: w },
+        { l: h, w: w, h: l }
+      ];
+      const unique = [];
+      const seen = new Set();
+      for (let i = 0; i < raw.length; i++) {
+        const o = raw[i];
+        const key = `${o.l}_${o.w}_${o.h}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          unique.push(o);
+        }
+      }
+      return unique;
+    }
+
+    function boxesOverlap(a, b) {
+      return (
+        a.x < b.x + b.l && a.x + a.l > b.x &&
+        a.y < b.y + b.h && a.y + a.h > b.y &&
+        a.z < b.z + b.w && a.z + a.w > b.z
+      );
+    }
+
+    function isContainedIn(a, b) {
+      return (
+        a.x >= b.x && a.y >= b.y && a.z >= b.z &&
+        a.x + a.l <= b.x + b.l &&
+        a.y + a.h <= b.y + b.h &&
+        a.z + a.w <= b.z + b.w
+      );
+    }
+
+    function updateFreeSpaces(freeSpaces, placedBox, minDim) {
+      const nextSpaces = [];
+      for (let i = 0; i < freeSpaces.length; i++) {
+        const fs = freeSpaces[i];
+        if (!boxesOverlap(fs, placedBox)) {
+          nextSpaces.push(fs);
+          continue;
+        }
+        if (placedBox.x > fs.x) {
+          const nl = placedBox.x - fs.x;
+          if (nl >= minDim) nextSpaces.push({ x: fs.x, y: fs.y, z: fs.z, l: nl, w: fs.w, h: fs.h });
+        }
+        if (placedBox.x + placedBox.l < fs.x + fs.l) {
+          const nx = placedBox.x + placedBox.l;
+          const nl = (fs.x + fs.l) - nx;
+          if (nl >= minDim) nextSpaces.push({ x: nx, y: fs.y, z: fs.z, l: nl, w: fs.w, h: fs.h });
+        }
+        if (placedBox.y > fs.y) {
+          const nh = placedBox.y - fs.y;
+          if (nh >= minDim) nextSpaces.push({ x: fs.x, y: fs.y, z: fs.z, l: fs.l, w: fs.w, h: nh });
+        }
+        if (placedBox.y + placedBox.h < fs.y + fs.h) {
+          const ny = placedBox.y + placedBox.h;
+          const nh = (fs.y + fs.h) - ny;
+          if (nh >= minDim) nextSpaces.push({ x: fs.x, y: ny, z: fs.z, l: fs.l, w: fs.w, h: nh });
+        }
+        if (placedBox.z > fs.z) {
+          const nw = placedBox.z - fs.z;
+          if (nw >= minDim) nextSpaces.push({ x: fs.x, y: fs.y, z: fs.z, l: fs.l, w: nw, h: fs.h });
+        }
+        if (placedBox.z + placedBox.w < fs.z + fs.w) {
+          const nz = placedBox.z + placedBox.w;
+          const nw = (fs.z + fs.w) - nz;
+          if (nw >= minDim) nextSpaces.push({ x: fs.x, y: fs.y, z: nz, l: fs.l, w: nw, h: fs.h });
+        }
+      }
+
+      nextSpaces.sort((a, b) => (b.l * b.w * b.h) - (a.l * a.w * a.h));
+
+      const maximal = [];
+      for (let i = 0; i < nextSpaces.length; i++) {
+        const cand = nextSpaces[i];
+        let dominated = false;
+        for (let j = 0; j < maximal.length; j++) {
+          if (isContainedIn(cand, maximal[j])) {
+            dominated = true;
+            break;
+          }
+        }
+        if (!dominated) maximal.push(cand);
+      }
+
+      maximal.sort((a, b) => (a.x - b.x) || (a.y - b.y) || (a.z - b.z));
+      return maximal;
+    }
+
+    function executeSinglePackingPass(skuGroups, cL, cW, cH, strategyMode, minDim) {
+      let freeSpaces = [{ x: 0, y: 0, z: 0, l: cL, w: cW, h: cH }];
+      const packedBoxes = [];
+      const unpackedBoxes = [];
+
+      const pool = [];
+      for (let g = 0; g < skuGroups.length; g++) {
+        const grp = skuGroups[g];
+        const oris = getUniqueOrientations(grp.l, grp.w, grp.h);
+        for (let q = 0; q < grp.qty; q++) {
+          pool.push({
+            id: grp.startId + q,
+            name: grp.name,
+            l: grp.l,
+            w: grp.w,
+            h: grp.h,
+            color: grp.color,
+            volume: grp.unitVol,
+            orientations: oris
+          });
+        }
+      }
+
+      for (let bIdx = 0; bIdx < pool.length; bIdx++) {
+        const box = pool[bIdx];
+        const orientations = box.orientations;
+
+        let bestSpaceIdx = -1;
+        let bestOri = null;
+        let bestScore = Infinity;
+
+        for (let sIdx = 0; sIdx < freeSpaces.length; sIdx++) {
+          const fs = freeSpaces[sIdx];
+          if (fs.l * fs.w * fs.h < box.volume) continue;
+          if (bestSpaceIdx !== -1 && fs.x > freeSpaces[bestSpaceIdx].x + 80) break;
+
+          for (let oIdx = 0; oIdx < orientations.length; oIdx++) {
+            const ori = orientations[oIdx];
+            if (ori.l <= fs.l && ori.w <= fs.w && ori.h <= fs.h) {
+              let score = fs.x * 100000 + fs.y * 600 + fs.z * 50;
+              if (strategyMode === 0) {
+                score += (fs.w % ori.w) * 14 + (fs.h % ori.h) * 14 + ori.l * 2;
+              } else if (strategyMode === 1) {
+                score += ori.l * 28 + (fs.w - ori.w) * 4;
+              } else if (strategyMode === 2) {
+                score += Math.min(fs.w - ori.w, fs.h - ori.h) * 16 + ori.h * 5;
+              } else {
+                score += ori.h * 22 + (fs.w % ori.w) * 10;
+              }
+
+              if (score < bestScore) {
+                bestScore = score;
+                bestSpaceIdx = sIdx;
+                bestOri = ori;
+              }
+            }
+          }
+        }
+
+        if (bestSpaceIdx !== -1 && bestOri) {
+          const fs = freeSpaces[bestSpaceIdx];
+          const placed = {
+            id: box.id,
+            name: box.name,
+            color: box.color,
+            x: fs.x,
+            y: fs.y,
+            z: fs.z,
+            l: bestOri.l,
+            w: bestOri.w,
+            h: bestOri.h,
+            volume: box.volume
+          };
+
+          if (
+            placed.x >= 0 && placed.y >= 0 && placed.z >= 0 &&
+            placed.x + placed.l <= cL &&
+            placed.y + placed.h <= cH &&
+            placed.z + placed.w <= cW
+          ) {
+            packedBoxes.push(placed);
+            freeSpaces = updateFreeSpaces(freeSpaces, placed, minDim);
+          } else {
+            unpackedBoxes.push(box);
+          }
+        } else {
+          unpackedBoxes.push(box);
+        }
+      }
+
+      let packedVolume = 0;
+      for (let i = 0; i < packedBoxes.length; i++) packedVolume += packedBoxes[i].volume;
+      return { packedBoxes, unpackedBoxes, packedVolume };
+    }
+
+    async function runPackingAlgorithmAsync() {
+      if (isPackingBusy) return;
+      if (!rawItemsData || rawItemsData.length === 0) {
+        showPlannerModal("No Cargo Data", "Please upload a CSV file first before running the packing algorithm.");
+        return;
+      }
+
+      stopPlayback();
+      ensureThreeJSReady();
+      isPackingBusy = true;
+
+      const btn = document.getElementById('run-pack-btn');
+      const btnIcon = document.getElementById('run-pack-icon');
+      const btnText = document.getElementById('run-pack-text');
+      const progWrap = document.getElementById('packing-progress-wrap');
+      const progBar = document.getElementById('packing-progress-bar');
+      const progLabel = document.getElementById('packing-progress-label');
+      const progPct = document.getElementById('packing-progress-pct');
+
+      btn.disabled = true;
+      btnIcon.className = "fa-solid fa-spinner fa-spin";
+      btnText.innerText = "Optimizing 3D Layout...";
+      progWrap.classList.remove('hidden');
+      document.getElementById('canvas-status-label').innerText = "Running AI Multi-Pass Packing...";
+
+      try {
+        const typeKey = document.getElementById('container-select').value;
+        const containerSpec = CONTAINERS[typeKey];
+
+        const cL = Math.round(containerSpec.l * 100);
+        const cW = Math.round(containerSpec.w * 100);
+        const cH = Math.round(containerSpec.h * 100);
+
+        let idCounter = 1;
+        let minDim = Infinity;
+        const skuGroups = rawItemsData.map(item => {
+          const l = Math.round(item.l);
+          const w = Math.round(item.w);
+          const h = Math.round(item.h);
+          const qty = parseInt(item.qty, 10);
+          minDim = Math.min(minDim, l, w, h);
+          const grp = {
+            name: item.name,
+            l, w, h, qty,
+            color: item.color,
+            unitVol: l * w * h,
+            totalVol: l * w * h * qty,
+            maxEdge: Math.max(l, w, h),
+            footprint: Math.max(l * w, l * h, w * h),
+            startId: idCounter
+          };
+          idCounter += qty;
+          return grp;
+        });
+
+        const totalUnits = skuGroups.reduce((s, g) => s + g.qty, 0);
+
+        const passes = [
+          { label: "SKU Batch Wall (Harmonic)", order: [...skuGroups].sort((a, b) => b.totalVol - a.totalVol), mode: 0 },
+          { label: "SKU Batch Wall (Slim-X)", order: [...skuGroups].sort((a, b) => b.totalVol - a.totalVol), mode: 1 },
+          { label: "Unit Volume Desc (Harmonic)", order: [...skuGroups].sort((a, b) => b.unitVol - a.unitVol), mode: 0 },
+          { label: "Longest Edge Desc (BSSF)", order: [...skuGroups].sort((a, b) => b.maxEdge - a.maxEdge), mode: 2 },
+          { label: "Footprint Desc (Flat Layer)", order: [...skuGroups].sort((a, b) => b.footprint - a.footprint), mode: 3 },
+          { label: "Randomized Heuristic #1", order: [...skuGroups].sort(() => Math.random() - 0.5), mode: 0 },
+          { label: "Randomized Heuristic #2", order: [...skuGroups].sort(() => Math.random() - 0.5), mode: 1 },
+          { label: "Randomized Heuristic #3", order: [...skuGroups].sort(() => Math.random() - 0.5), mode: 2 }
+        ];
+
+        let bestPass = null;
+
+        for (let p = 0; p < passes.length; p++) {
+          const pct = Math.round(((p + 1) / passes.length) * 100);
+          progLabel.innerText = `Pass ${p + 1}/${passes.length}: ${passes[p].label}`;
+          progPct.innerText = `${pct}%`;
+          progBar.style.width = `${pct}%`;
+
+          await new Promise(resolve => setTimeout(resolve, 16));
+
+          const res = executeSinglePackingPass(passes[p].order, cL, cW, cH, passes[p].mode, minDim);
+          if (
+            !bestPass ||
+            res.packedVolume > bestPass.packedVolume ||
+            (res.packedVolume === bestPass.packedVolume && res.packedBoxes.length > bestPass.packedBoxes.length)
+          ) {
+            bestPass = res;
+          }
+
+          if (bestPass.packedBoxes.length === totalUnits) {
+            progLabel.innerText = `100% Fit achieved on Pass ${p + 1}!`;
+            progPct.innerText = `100%`;
+            progBar.style.width = `100%`;
+            break;
+          }
+        }
+
+        const sortedPacked = bestPass.packedBoxes.sort((a, b) => {
+          if (a.x !== b.x) return a.x - b.x;
+          if (a.y !== b.y) return a.y - b.y;
+          return a.z - b.z;
+        });
+
+        sortedPacked.forEach((box, idx) => {
+          box.orderNum = idx + 1;
+        });
+
+        packedResult = {
+          containerSpec,
+          cL, cW, cH,
+          packedBoxes: sortedPacked,
+          unpackedBoxes: bestPass.unpackedBoxes,
+          steps: [],
+          totalVolume: (cL * cW * cH) / 1000000,
+          packedVolume: bestPass.packedVolume / 1000000
+        };
+
+        initVisualMeshes();
+        rebuildLoadingSteps(true);
+        updateStatsUI();
+
+      } catch (err) {
+        showPlannerModal("Packing Error", "An unexpected error occurred during 3D packing: " + err.message);
+      } finally {
+        isPackingBusy = false;
+        btn.disabled = false;
+        btnIcon.className = "fa-solid fa-wand-magic-sparkles";
+        btnText.innerText = "Run AI Multi-Pass Packing";
+        setTimeout(() => progWrap.classList.add('hidden'), 600);
+      }
+    }
+
+    function getBoxGeometry(l, h, w) {
+      const key = `${l}_${h}_${w}`;
+      if (!geoCache.has(key)) {
+        const geom = new THREE.BoxGeometry(l / 100, h / 100, w / 100);
+        geoCache.set(key, geom);
+        edgeGeoCache.set(key, new THREE.EdgesGeometry(geom));
+      }
+      return { geom: geoCache.get(key), edgeGeom: edgeGeoCache.get(key) };
+    }
+
+    function getBoxMaterials(colorHex) {
+      if (!normalMatCache.has(colorHex)) {
+        normalMatCache.set(colorHex, new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.48,
+          metalness: 0.06
+        }));
+        highlightMatCache.set(colorHex, new THREE.MeshStandardMaterial({
+          color: colorHex,
+          emissive: new THREE.Color(0xfef08a),
+          emissiveIntensity: 0.32,
+          roughness: 0.3,
+          metalness: 0.1
+        }));
+      }
+      return {
+        normal: normalMatCache.get(colorHex),
+        highlight: highlightMatCache.get(colorHex)
+      };
+    }
+
+    function initVisualMeshes() {
+      boxesMeshGroup.clear();
+      allBoxMeshes = [];
+
+      if (!packedResult || packedResult.packedBoxes.length === 0) return;
+
+      packedResult.packedBoxes.forEach((box) => {
+        const { geom, edgeGeom } = getBoxGeometry(box.l, box.h, box.w);
+        const mats = getBoxMaterials(box.color);
+
+        const mesh = new THREE.Mesh(geom, mats.normal);
+        mesh.position.set(
+          (box.x + box.l / 2) / 100,
+          (box.y + box.h / 2) / 100,
+          (box.z + box.w / 2) / 100
+        );
+
+        const wireframe = new THREE.LineSegments(edgeGeom, normalEdgeMat);
+        mesh.add(wireframe);
+
+        mesh.userData = {
+          orderNum: box.orderNum,
+          stepIndex: 1,
+          boxName: box.name,
+          color: box.color,
+          l: box.l,
+          w: box.w,
+          h: box.h,
+          x: box.x,
+          y: box.y,
+          z: box.z,
+          wireframe: wireframe,
+          normalMat: mats.normal,
+          highlightMat: mats.highlight
+        };
+
+        boxesMeshGroup.add(mesh);
+        allBoxMeshes.push(mesh);
+      });
+    }
+
+    function onStepModeChange() {
+      const mode = document.getElementById('step-mode-select').value;
+      const batchWrap = document.getElementById('batch-size-wrap');
+      const batchInput = document.getElementById('batch-size-input');
+
+      if (mode === 'single') {
+        batchWrap.classList.add('opacity-40', 'pointer-events-none');
+        batchInput.value = 1;
+      } else if (mode === 'batch') {
+        batchWrap.classList.remove('opacity-40', 'pointer-events-none');
+        if (parseInt(batchInput.value, 10) <= 1) batchInput.value = 10;
+      } else {
+        batchWrap.classList.add('opacity-40', 'pointer-events-none');
+      }
+
+      if (packedResult) {
+        stopPlayback();
+        rebuildLoadingSteps(false);
+      }
+    }
+
+    function onBatchSizeInput() {
+      if (!packedResult) return;
+      const mode = document.getElementById('step-mode-select').value;
+      if (mode !== 'batch') return;
+      stopPlayback();
+      rebuildLoadingSteps(false);
+    }
+
+    function rebuildLoadingSteps(showFullAfter = false) {
+      if (!packedResult || packedResult.packedBoxes.length === 0) return;
+
+      const mode = document.getElementById('step-mode-select').value;
+      const boxes = packedResult.packedBoxes;
+      const steps = [];
+
+      if (mode === 'single') {
+        for (let i = 0; i < boxes.length; i++) {
+          steps.push([boxes[i]]);
+        }
+      } else if (mode === 'batch') {
+        let n = parseInt(document.getElementById('batch-size-input').value, 10);
+        if (isNaN(n) || n < 1) n = 1;
+        for (let i = 0; i < boxes.length; i += n) {
+          steps.push(boxes.slice(i, i + n));
+        }
+      } else {
+        let currentBatch = [];
+        let currentWall = Math.floor(boxes[0].x / 60);
+        for (let i = 0; i < boxes.length; i++) {
+          const boxWall = Math.floor(boxes[i].x / 60);
+          if (boxWall !== currentWall || currentBatch.length >= 35) {
+            if (currentBatch.length > 0) {
+              steps.push(currentBatch);
+              currentBatch = [];
+            }
+            currentWall = boxWall;
+          }
+          currentBatch.push(boxes[i]);
+        }
+        if (currentBatch.length > 0) steps.push(currentBatch);
+      }
+
+      packedResult.steps = steps;
+
+      const orderToStep = new Int32Array(boxes.length + 1);
+      steps.forEach((stepArr, idx) => {
+        const stepNum = idx + 1;
+        for (let j = 0; j < stepArr.length; j++) {
+          orderToStep[stepArr[j].orderNum] = stepNum;
+        }
+      });
+
+      for (let i = 0; i < allBoxMeshes.length; i++) {
+        const mesh = allBoxMeshes[i];
+        mesh.userData.stepIndex = orderToStep[mesh.userData.orderNum];
+      }
+
+      const slider = document.getElementById('step-slider');
+      slider.min = 0;
+      slider.max = steps.length;
+      document.getElementById('slider-max-label').innerText = steps.length;
+
+      if (showFullAfter) {
+        currentStepIndex = steps.length;
+        applyStepVisuals(false);
+      } else {
+        currentStepIndex = Math.min(Math.max(1, currentStepIndex), steps.length);
+        applyStepVisuals(true);
+      }
+    }
+
+    function updateStatsUI() {
+      if (!packedResult) return;
+
+      const cVol = packedResult.totalVolume;
+      const pVol = packedResult.packedVolume;
+      const eff = Math.min(100, (pVol / cVol) * 100);
+
+      document.getElementById('stat-container-vol').innerText = `${cVol.toFixed(2)} CBM`;
+      document.getElementById('stat-packed-vol').innerText = `${pVol.toFixed(2)} CBM`;
+      document.getElementById('stat-efficiency').innerText = `${eff.toFixed(1)}%`;
+      document.getElementById('efficiency-bar').style.width = `${eff.toFixed(1)}%`;
+
+      const packedCount = packedResult.packedBoxes.length;
+      const totalUnits = packedCount + packedResult.unpackedBoxes.length;
+      document.getElementById('stat-packed-units').innerText = `${packedCount} / ${totalUnits}`;
+
+      const summaryEl = document.getElementById('packing-summary-text');
+      if (packedResult.unpackedBoxes.length === 0) {
+        summaryEl.className = "text-[11px] text-emerald-400 font-medium leading-snug";
+        summaryEl.innerText = `✓ 100% Fit! All ${packedCount} cartons (${pVol.toFixed(2)} CBM) fit inside ${packedResult.containerSpec.name}.`;
+      } else {
+        summaryEl.className = "text-[11px] text-amber-400 font-medium leading-snug";
+        summaryEl.innerText = `Packed ${packedCount} of ${totalUnits} cartons (${pVol.toFixed(2)} CBM). ${packedResult.unpackedBoxes.length} cartons could not fit.`;
+      }
+    }
+
+    function applyStepVisuals(highlightActiveStep = true) {
+      if (!packedResult || packedResult.steps.length === 0) return;
+
+      const totalSteps = packedResult.steps.length;
+      const totalCartons = packedResult.packedBoxes.length;
+      currentStepIndex = Math.max(0, Math.min(currentStepIndex, totalSteps));
+
+      document.getElementById('step-slider').value = currentStepIndex;
+
+      for (let i = 0; i < allBoxMeshes.length; i++) {
+        const mesh = allBoxMeshes[i];
+        const sIdx = mesh.userData.stepIndex;
+
+        if (sIdx <= currentStepIndex) {
+          mesh.visible = true;
+          if (highlightActiveStep && sIdx === currentStepIndex) {
+            mesh.material = mesh.userData.highlightMat;
+            mesh.userData.wireframe.material = highlightEdgeMat;
+          } else {
+            mesh.material = mesh.userData.normalMat;
+            mesh.userData.wireframe.material = normalEdgeMat;
+          }
+        } else {
+          mesh.visible = false;
+        }
+      }
+
+      const titleEl = document.getElementById('step-instruction-title');
+      const descEl = document.getElementById('step-instruction-desc');
+      const statusEl = document.getElementById('canvas-status-label');
+
+      if (currentStepIndex === 0) {
+        titleEl.innerText = `Step 0 of ${totalSteps} (0 / ${totalCartons} Cartons)`;
+        descEl.innerText = `Empty ${packedResult.containerSpec.name} — Press Next or Play to begin loading from the Back Wall.`;
+        statusEl.innerText = `Empty Container (Step 0 / ${totalSteps})`;
+        return;
+      }
+
+      const activeBatch = packedResult.steps[currentStepIndex - 1];
+      const firstNum = activeBatch[0].orderNum;
+      const lastNum = activeBatch[activeBatch.length - 1].orderNum;
+      const rangeText = firstNum === lastNum
+        ? `Carton ${firstNum} / ${totalCartons}`
+        : `Cartons ${firstNum}–${lastNum} / ${totalCartons}`;
+
+      const grouped = new Map();
+      activeBatch.forEach(b => {
+        const key = `${b.name}__${b.l}x${b.w}x${b.h}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, { name: b.name, dims: `${b.l}×${b.w}×${b.h} cm`, count: 0 });
+        }
+        grouped.get(key).count++;
+      });
+
+      const descParts = [];
+      grouped.forEach(v => descParts.push(`${v.count}x ${v.name} [${v.dims}]`));
+
+      if (!highlightActiveStep && currentStepIndex === totalSteps) {
+        titleEl.innerText = `Full Container View (${totalCartons} Cartons • ${totalSteps} Steps)`;
+        descEl.innerText = `All ${totalCartons} packed cartons shown. Use Prev, Next, or the Timeline Slider to inspect individual steps.`;
+        statusEl.innerText = `Full Container (${totalCartons} cartons)`;
+      } else {
+        titleEl.innerText = `Step ${currentStepIndex} of ${totalSteps} (${rangeText})`;
+        descEl.innerText = `Load ${activeBatch.length} carton${activeBatch.length > 1 ? 's' : ''}: ${descParts.join(', ')}`;
+        statusEl.innerText = `Step ${currentStepIndex} / ${totalSteps} (${lastNum}/${totalCartons} cartons)`;
+      }
+    }
+
+    function onSliderScrub(val) {
+      if (!packedResult) return;
+      stopPlayback();
+      currentStepIndex = parseInt(val, 10);
+      applyStepVisuals(true);
+    }
+
+    function stepReset() {
+      if (!packedResult) return;
+      stopPlayback();
+      currentStepIndex = 0;
+      applyStepVisuals(true);
+    }
+
+    function stepPrev() {
+      if (!packedResult) return;
+      stopPlayback();
+      if (currentStepIndex > 0) {
+        currentStepIndex--;
+        applyStepVisuals(true);
+      }
+    }
+
+    function stepNext() {
+      if (!packedResult) return;
+      stopPlayback();
+      if (currentStepIndex < packedResult.steps.length) {
+        currentStepIndex++;
+        applyStepVisuals(true);
+      }
+    }
+
+    function showFullContainer() {
+      if (!packedResult || packedResult.steps.length === 0) return;
+      stopPlayback();
+      currentStepIndex = packedResult.steps.length;
+      applyStepVisuals(false);
+    }
+
+    function getPlayDelayMs() {
+      const speed = parseFloat(document.getElementById('speed-select').value) || 1;
+      const mode = document.getElementById('step-mode-select').value;
+      const baseMs = mode === 'single' ? 350 : 900;
+      return Math.max(30, Math.round(baseMs / speed));
+    }
+
+    function onSpeedChange() {
+      if (isPlaying) {
+        clearInterval(playTimer);
+        playTimer = setInterval(advancePlaybackTick, getPlayDelayMs());
+      }
+    }
+
+    function togglePlayPause() {
+      if (!packedResult || packedResult.steps.length === 0) {
+        showPlannerModal("Notice", "Upload a CSV and run packing first to play the loading sequence.");
+        return;
+      }
+      if (isPlaying) stopPlayback();
+      else startPlayback();
+    }
+
+    function startPlayback() {
+      if (currentStepIndex >= packedResult.steps.length) {
+        currentStepIndex = 0;
+        applyStepVisuals(true);
+      }
+      isPlaying = true;
+      document.getElementById('play-icon').className = "fa-solid fa-pause";
+      document.getElementById('play-text').innerText = "Pause";
+      playTimer = setInterval(advancePlaybackTick, getPlayDelayMs());
+    }
+
+    function advancePlaybackTick() {
+      if (!packedResult || currentStepIndex >= packedResult.steps.length) {
+        stopPlayback();
+        return;
+      }
+      currentStepIndex++;
+      applyStepVisuals(true);
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      const icon = document.getElementById('play-icon');
+      const txt = document.getElementById('play-text');
+      if (icon) icon.className = "fa-solid fa-play";
+      if (txt) txt.innerText = "Play";
+    }
+
+    function describeLoadPosition(box, cL, cH) {
+      const xRatio = (box.x + box.l / 2) / cL;
+      const yRatio = (box.y + box.h / 2) / cH;
+      const depthZone = xRatio < 0.33 ? 'Back' : (xRatio < 0.67 ? 'Mid' : 'Front');
+      const heightZone = yRatio < 0.33 ? 'Floor' : (yRatio < 0.67 ? 'Mid-Level' : 'Top');
+      return `${depthZone} / ${heightZone}`;
+    }
+
+    function downloadTallySheet() {
+      if (!packedResult || packedResult.steps.length === 0) {
+        showPlannerModal("No Packed Data", "Please upload a CSV file and run packing before exporting the Tally Sheet.");
+        return;
+      }
+
+      const mode = document.getElementById('step-mode-select').value;
+      const modeLabel = mode === 'single'
+        ? 'CartonByCarton'
+        : (mode === 'batch' ? `Batch_${document.getElementById('batch-size-input').value}` : 'AutoWall');
+
+      let csv = "Step #,Carton Range,Item Name,Dimensions (cm),Qty in Step,Load Position,Cumulative Cartons\n";
+      let cumulative = 0;
+
+      packedResult.steps.forEach((stepArr, sIdx) => {
+        const stepNum = sIdx + 1;
+        const firstNum = stepArr[0].orderNum;
+        const lastNum = stepArr[stepArr.length - 1].orderNum;
+        const rangeStr = firstNum === lastNum ? `#${firstNum}` : `#${firstNum}-#${lastNum}`;
+
+        const groups = new Map();
+        stepArr.forEach(box => {
+          const pos = describeLoadPosition(box, packedResult.cL, packedResult.cH);
+          const dims = `${box.l}x${box.w}x${box.h}`;
+          const key = `${box.name}|${dims}|${pos}`;
+          if (!groups.has(key)) {
+            groups.set(key, { name: box.name, dims, pos, qty: 0 });
+          }
+          groups.get(key).qty++;
+        });
+
+        groups.forEach(g => {
+          cumulative += g.qty;
+          const safeName = g.name.replace(/"/g, '""');
+          csv += `Step ${stepNum},"${rangeStr}","${safeName}","${g.dims}",${g.qty},"${g.pos}",${cumulative}\n`;
+        });
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CargoPack_TallySheet_${modeLabel}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
