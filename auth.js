@@ -1,7 +1,5 @@
 /* ==========================================================================
-   AUTH.JS — User Access Control & View Navigation
-   Tip: Edit DEFAULT_USERS directly on GitHub OR manage users inside the app
-   (Admin login -> Manage Users -> Download Updated auth.js).
+   AUTH.JS — User Access Control & View Navigation (v5 — Incognito Safe)
    ========================================================================== */
 
 const DEFAULT_USERS = [
@@ -18,6 +16,8 @@ const DEFAULT_USERS = [
   const EXTRA_USERS_KEY = "export_suite_extra_users_v1";
   const REMOVED_USERS_KEY = "export_suite_removed_users_v1";
   const SESSION_KEY = "export_suite_active_session_v1";
+
+  let memorySession = null;
 
   const el = (id) => document.getElementById(id);
 
@@ -83,27 +83,38 @@ const DEFAULT_USERS = [
   }
 
   function getSession() {
+    if (memorySession) return memorySession;
     try {
       const s = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
-      return s ? JSON.parse(s) : null;
-    } catch (e) {
-      return null;
-    }
+      if (s) {
+        memorySession = JSON.parse(s);
+        return memorySession;
+      }
+    } catch (e) {}
+    return null;
   }
 
   function setSession(user, remember) {
-    const payload = JSON.stringify({ username: user.username, role: user.role });
-    sessionStorage.setItem(SESSION_KEY, payload);
-    if (remember) {
-      localStorage.setItem(SESSION_KEY, payload);
-    } else {
-      localStorage.removeItem(SESSION_KEY);
-    }
+    memorySession = { username: user.username, role: user.role };
+    const payload = JSON.stringify(memorySession);
+    try {
+      sessionStorage.setItem(SESSION_KEY, payload);
+    } catch (e) {}
+    try {
+      if (remember) {
+        localStorage.setItem(SESSION_KEY, payload);
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+      }
+    } catch (e) {}
   }
 
   function clearSession() {
-    sessionStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(SESSION_KEY);
+    memorySession = null;
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+    } catch (e) {}
   }
 
   function showToastMsg(msg) {
@@ -187,11 +198,31 @@ const DEFAULT_USERS = [
       "const DEFAULT_USERS = " + JSON.stringify(allUsers, null, 2) + ";",
       "",
       "(" + initAuthModule.toString() + ")();"
-    ].join("
-");
+    ].join("\n");
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function attemptLogin() {
+    const uname = (el("loginUsername").value || "").trim();
+    const pass = el("loginPassword").value || "";
+    const remember = el("rememberMe").checked;
+
+    const match = getAllUsers().find(
+      (u) => u.username.toLowerCase() === uname.toLowerCase() && (u.password === pass || u.password === pass.trim())
+    );
+
+    if (!match) {
+      el("loginError").textContent = "Invalid username or password.";
+      el("loginError").style.display = "block";
+      return;
+    }
+
+    el("loginError").style.display = "none";
+    setSession(match, remember);
+    showCalculatorView();
+    showToastMsg(`Welcome, ${match.username}!`);
+  }
+
+  function bindEvents() {
     el("togglePwdBtn").addEventListener("click", () => {
       const inp = el("loginPassword");
       inp.type = inp.type === "password" ? "text" : "password";
@@ -199,24 +230,16 @@ const DEFAULT_USERS = [
 
     el("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const uname = el("loginUsername").value.trim();
-      const pass = el("loginPassword").value;
-      const remember = el("rememberMe").checked;
-
-      const match = getAllUsers().find(
-        (u) => u.username.toLowerCase() === uname.toLowerCase() && u.password === pass
-      );
-
-      if (!match) {
-        el("loginError").style.display = "block";
-        return;
-      }
-
-      el("loginError").style.display = "none";
-      setSession(match, remember);
-      showCalculatorView();
-      showToastMsg(`Welcome, ${match.username}!`);
+      attemptLogin();
     });
+
+    const signInBtn = el("btnSignIn");
+    if (signInBtn) {
+      signInBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        attemptLogin();
+      });
+    }
 
     const doLogout = () => {
       clearSession();
@@ -312,5 +335,11 @@ const DEFAULT_USERS = [
     } else {
       showLoginView();
     }
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindEvents);
+  } else {
+    bindEvents();
+  }
 })();
