@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PLANNER3D.JS — CargoPack 3D Pro v3.0 (Exact Engine + On-Demand Three.js)
+   PLANNER3D.JS — CargoPack 3D Pro v3.0 (v6 — Guaranteed Viewport & Touch Ready)
    ========================================================================== */
 
 (function () {
@@ -31,7 +31,6 @@
   let playTimer = null;
   let isPackingBusy = false;
 
-  // Three.js Globals
   let scene, camera, renderer, controls, raycaster, mouse;
   let containerMeshGroup, boxesMeshGroup;
   let allBoxMeshes = [];
@@ -43,9 +42,6 @@
   let normalEdgeMat = null;
   let highlightEdgeMat = null;
 
-  /* ------------------------------------------------------------------------
-     LAZY LOADER FOR THREE.JS, ORBITCONTROLS & PAPAPARSE
-     ------------------------------------------------------------------------ */
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const s = document.createElement("script");
@@ -61,37 +57,42 @@
     if (libsPromise) return libsPromise;
 
     const loaderEl = document.getElementById("p3d-lazy-loader");
-    if (loaderEl) loaderEl.classList.remove("hidden");
+    if (loaderEl) loaderEl.style.display = "flex";
 
     libsPromise = (async () => {
-      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js");
-      await loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js");
-      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js");
-      libsLoaded = true;
-      if (loaderEl) loaderEl.classList.add("hidden");
+      try {
+        await loadScript("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js");
+        await loadScript("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js");
+        await loadScript("https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js");
+        libsLoaded = true;
+      } catch (err) {
+        libsPromise = null;
+        throw err;
+      } finally {
+        if (loaderEl) loaderEl.style.display = "none";
+      }
     })();
 
     return libsPromise;
   }
 
-  /* ------------------------------------------------------------------------
-     MODAL HELPERS
-     ------------------------------------------------------------------------ */
   window.showModal = function (title, message) {
+    const m = document.getElementById("modal");
+    if (!m) return;
     document.getElementById("modal-title").innerText = title;
     document.getElementById("modal-message").innerText = message;
-    document.getElementById("modal").classList.remove("hidden");
+    m.style.display = "flex";
   };
 
   window.closeModal = function () {
-    document.getElementById("modal").classList.add("hidden");
+    const m = document.getElementById("modal");
+    if (m) m.style.display = "none";
   };
 
-  /* ------------------------------------------------------------------------
-     THREE.JS SCENE & WIREFRAME INITIALIZATION
-     ------------------------------------------------------------------------ */
   function updateContainerInfoDisplay() {
-    const spec = CONTAINERS[document.getElementById("container-select").value];
+    const sel = document.getElementById("container-select");
+    if (!sel) return;
+    const spec = CONTAINERS[sel.value] || CONTAINERS["40hc"];
     document.getElementById("container-dims-hint").innerText = `${spec.l.toFixed(2)} × ${spec.w.toFixed(2)} × ${spec.h.toFixed(2)} m`;
     document.getElementById("stat-container-vol").innerText = `${spec.cbm.toFixed(2)} CBM`;
   }
@@ -99,8 +100,8 @@
   function initThreeJS() {
     if (threeReady) return;
     const container = document.getElementById("canvas-container");
-    const width = container.clientWidth || 800;
-    const height = container.clientHeight || 600;
+    const width = Math.max(container.clientWidth, 320);
+    const height = Math.max(container.clientHeight, 300);
 
     containerMeshGroup = new THREE.Group();
     boxesMeshGroup = new THREE.Group();
@@ -115,7 +116,10 @@
 
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.domElement.style.display = "block";
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
     container.appendChild(renderer.domElement);
 
     controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -124,10 +128,10 @@
     controls.maxDistance = 65;
     controls.minDistance = 2;
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
     scene.add(ambientLight);
 
-    const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.75);
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.78);
     dirLight1.position.set(18, 30, 22);
     scene.add(dirLight1);
 
@@ -144,9 +148,10 @@
 
     raycaster = new THREE.Raycaster();
     mouse = new THREE.Vector2();
-    renderer.domElement.addEventListener("mousemove", onCanvasMouseMove);
+    renderer.domElement.addEventListener("pointermove", onCanvasPointerInspect);
+    renderer.domElement.addEventListener("pointerdown", onCanvasPointerInspect);
     renderer.domElement.addEventListener("mouseleave", () => {
-      document.getElementById("box-tooltip").classList.add("hidden");
+      document.getElementById("box-tooltip").style.display = "none";
     });
 
     threeReady = true;
@@ -182,14 +187,14 @@
   function updateContainerWireframe() {
     if (!threeReady) return;
     containerMeshGroup.clear();
-    const spec = CONTAINERS[document.getElementById("container-select").value];
+    const spec = CONTAINERS[document.getElementById("container-select").value] || CONTAINERS["40hc"];
     const L = spec.l, W = spec.w, H = spec.h;
 
     const boxGeo = new THREE.BoxGeometry(L, H, W);
     const shellMat = new THREE.MeshBasicMaterial({
       color: 0x6366f1,
       transparent: true,
-      opacity: 0.045,
+      opacity: 0.06,
       depthWrite: false,
       side: THREE.BackSide
     });
@@ -198,7 +203,7 @@
     containerMeshGroup.add(shellMesh);
 
     const edges = new THREE.EdgesGeometry(boxGeo);
-    const lineMat = new THREE.LineBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.85 });
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x818cf8 });
     const wireframeBox = new THREE.LineSegments(edges, lineMat);
     wireframeBox.position.set(L / 2, H / 2, W / 2);
     containerMeshGroup.add(wireframeBox);
@@ -208,7 +213,7 @@
       color: 0x1e293b,
       roughness: 0.85,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.78,
       side: THREE.DoubleSide
     });
     const floor = new THREE.Mesh(floorGeo, floorMat);
@@ -220,7 +225,7 @@
     const backWallMat = new THREE.MeshBasicMaterial({
       color: 0x4f46e5,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.16,
       side: THREE.DoubleSide,
       depthWrite: false
     });
@@ -229,18 +234,19 @@
     backWall.position.set(0.002, H / 2, W / 2);
     containerMeshGroup.add(backWall);
 
-    const backLabel = createFloorLabelMesh("BACK WALL (START)", "rgba(30,27,75,0.9)", "#a5b4fc");
+    const backLabel = createFloorLabelMesh("BACK WALL (START)", "rgba(30,27,75,0.92)", "#a5b4fc");
     backLabel.position.set(-0.45, 0.01, W / 2);
     containerMeshGroup.add(backLabel);
 
-    const doorLabel = createFloorLabelMesh("DOOR END (FRONT)", "rgba(6,78,59,0.9)", "#6ee7b7");
+    const doorLabel = createFloorLabelMesh("DOOR END (FRONT)", "rgba(6,78,59,0.92)", "#6ee7b7");
     doorLabel.position.set(L + 0.45, 0.01, W / 2);
     containerMeshGroup.add(doorLabel);
 
     controls.target.set(L / 2, H / 2, W / 2);
+    controls.update();
   }
 
-  function onCanvasMouseMove(event) {
+  function onCanvasPointerInspect(event) {
     if (allBoxMeshes.length === 0) return;
     const rect = renderer.domElement.getBoundingClientRect();
     mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -266,9 +272,9 @@
 
       tooltip.style.left = `${Math.max(8, left)}px`;
       tooltip.style.top = `${Math.max(8, top)}px`;
-      tooltip.classList.remove("hidden");
+      tooltip.style.display = "block";
     } else {
-      tooltip.classList.add("hidden");
+      tooltip.style.display = "none";
     }
   }
 
@@ -281,27 +287,23 @@
   function onWindowResize() {
     if (!threeReady) return;
     const container = document.getElementById("canvas-container");
-    if (!container || container.clientWidth === 0 || container.clientHeight === 0) return;
-    camera.aspect = container.clientWidth / container.clientHeight;
+    if (!container) return;
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setSize(w, h);
   }
 
-  /* ------------------------------------------------------------------------
-     CSV TEMPLATE, UPLOAD & IMPORT FROM PACKING LIST
-     ------------------------------------------------------------------------ */
   window.downloadTemplate = function () {
-    const csvContent =
-      "Item Name,Length (cm),Width (cm),Height (cm),Quantity,Color
-" +
-      "SKU-101,60,40,40,45,#4f46e5
-" +
-      "SKU-102,50,35,45,60,#10b981
-" +
-      "SKU-103,45,45,38,40,#f59e0b
-" +
-      "SKU-104,38,28,50,30,#ec4899
-";
+    const csvContent = [
+      "Item Name,Length (cm),Width (cm),Height (cm),Quantity,Color",
+      "SKU-101,60,40,40,45,#4f46e5",
+      "SKU-102,50,35,45,60,#10b981",
+      "SKU-103,45,45,38,40,#f59e0b",
+      "SKU-104,38,28,50,30,#ec4899"
+    ].join("\r\n");
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -318,8 +320,13 @@
     const file = event.target.files[0];
     if (!file) return;
 
-    await ensureLibraries();
-    initThreeJS();
+    try {
+      await ensureLibraries();
+      initThreeJS();
+    } catch (e) {
+      showModal("Network Error", "Could not load 3D libraries from internet. Please check connection and retry.");
+      return;
+    }
 
     document.getElementById("uploaded-filename").innerText = `Loaded: ${file.name}`;
     document.getElementById("canvas-status-label").innerText = "Parsing CSV...";
@@ -382,10 +389,15 @@
   };
 
   window.importFromPackingList = async function () {
-    await ensureLibraries();
-    initThreeJS();
-    if (!window.ExportCalcBridge) return;
+    try {
+      await ensureLibraries();
+      initThreeJS();
+    } catch (e) {
+      showModal("Network Error", "Could not load 3D libraries. Please check internet connection.");
+      return;
+    }
 
+    if (!window.ExportCalcBridge) return;
     const list = window.ExportCalcBridge.getMasterCartonsFor3D();
     if (list.length === 0) {
       showModal("No Packing List Items", "Calculate or add items in the CBM Calculator first, then import them here.");
@@ -411,7 +423,7 @@
     tbody.innerHTML = "";
 
     if (rawItemsData.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-slate-500 italic text-xs">Upload a CSV file to load cargo items.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="3" class="p-3 text-center text-slate-500 italic text-xs">Upload a CSV file or click Import above.</td></tr>`;
       document.getElementById("total-items-badge").innerText = "0 units";
       document.getElementById("total-cbm-badge").innerText = "0.00 CBM";
       return;
@@ -443,9 +455,6 @@
     document.getElementById("total-cbm-badge").innerText = `${totalCbm.toFixed(2)} CBM`;
   }
 
-  /* ------------------------------------------------------------------------
-     HIGH-DENSITY 3D MAXIMAL FREE-SPACES + WALL-BUILDING PACKING ENGINE
-     ------------------------------------------------------------------------ */
   function getUniqueOrientations(l, w, h) {
     const raw = [
       { l: l, w: w, h: h },
@@ -642,12 +651,18 @@
   window.runPackingAlgorithmAsync = async function () {
     if (isPackingBusy) return;
     if (!rawItemsData || rawItemsData.length === 0) {
-      showModal("No Cargo Data", "Please upload a CSV file first before running the packing algorithm.");
+      showModal("No Cargo Data", "Please upload a CSV file or click 'Import from CBM Packing List' first.");
       return;
     }
 
-    await ensureLibraries();
-    initThreeJS();
+    try {
+      await ensureLibraries();
+      initThreeJS();
+    } catch (e) {
+      showModal("Network Error", "Could not load 3D libraries. Please check internet connection.");
+      return;
+    }
+
     stopPlayback();
     isPackingBusy = true;
 
@@ -662,7 +677,7 @@
     btn.disabled = true;
     btnIcon.className = "fa-solid fa-spinner fa-spin";
     btnText.innerText = "Optimizing 3D Layout...";
-    progWrap.classList.remove("hidden");
+    progWrap.style.display = "block";
     document.getElementById("canvas-status-label").innerText = "Running AI Multi-Pass Packing...";
 
     try {
@@ -765,13 +780,12 @@
       btn.disabled = false;
       btnIcon.className = "fa-solid fa-wand-magic-sparkles";
       btnText.innerText = "Run AI Multi-Pass Packing";
-      setTimeout(() => progWrap.classList.add("hidden"), 600);
+      setTimeout(() => {
+        progWrap.style.display = "none";
+      }, 600);
     }
   };
 
-  /* ------------------------------------------------------------------------
-     3D MESH CREATION & STEP PLAYBACK CONTROLS
-     ------------------------------------------------------------------------ */
   function getBoxGeometry(l, h, w) {
     const key = `${l}_${h}_${w}`;
     if (!geoCache.has(key)) {
@@ -850,13 +864,16 @@
     const batchInput = document.getElementById("batch-size-input");
 
     if (mode === "single") {
-      batchWrap.classList.add("opacity-40", "pointer-events-none");
+      batchWrap.style.opacity = "0.4";
+      batchWrap.style.pointerEvents = "none";
       batchInput.value = 1;
     } else if (mode === "batch") {
-      batchWrap.classList.remove("opacity-40", "pointer-events-none");
+      batchWrap.style.opacity = "1";
+      batchWrap.style.pointerEvents = "auto";
       if (parseInt(batchInput.value, 10) <= 1) batchInput.value = 10;
     } else {
-      batchWrap.classList.add("opacity-40", "pointer-events-none");
+      batchWrap.style.opacity = "0.4";
+      batchWrap.style.pointerEvents = "none";
     }
 
     if (packedResult) {
@@ -954,10 +971,10 @@
 
     const summaryEl = document.getElementById("packing-summary-text");
     if (packedResult.unpackedBoxes.length === 0) {
-      summaryEl.className = "text-[11px] text-emerald-400 font-medium leading-snug";
+      summaryEl.style.color = "#34d399";
       summaryEl.innerText = `✓ 100% Fit! All ${packedCount} cartons (${pVol.toFixed(2)} CBM) fit inside ${packedResult.containerSpec.name}.`;
     } else {
-      summaryEl.className = "text-[11px] text-amber-400 font-medium leading-snug";
+      summaryEl.style.color = "#fbbf24";
       summaryEl.innerText = `Packed ${packedCount} of ${totalUnits} cartons (${pVol.toFixed(2)} CBM). ${packedResult.unpackedBoxes.length} cartons could not fit.`;
     }
   }
@@ -1085,7 +1102,7 @@
 
   window.togglePlayPause = function () {
     if (!packedResult || packedResult.steps.length === 0) {
-      showModal("Notice", "Upload a CSV and run packing first to play the loading sequence.");
+      showModal("Notice", "Upload a CSV or import from Packing List first to play the loading sequence.");
       return;
     }
     if (isPlaying) stopPlayback();
@@ -1124,9 +1141,6 @@
     if (txt) txt.innerText = "Play";
   }
 
-  /* ------------------------------------------------------------------------
-     SYNCED WAREHOUSE TALLY SHEET CSV EXPORT
-     ------------------------------------------------------------------------ */
   function describeLoadPosition(box, cL, cH) {
     const xRatio = (box.x + box.l / 2) / cL;
     const yRatio = (box.y + box.h / 2) / cH;
@@ -1147,8 +1161,9 @@
       ? "CartonByCarton"
       : (mode === "batch" ? `Batch_${document.getElementById("batch-size-input").value}` : "AutoWall");
 
-    let csv = "Step #,Carton Range,Item Name,Dimensions (cm),Qty in Step,Load Position,Cumulative Cartons
-";
+    const rows = [
+      "Step #,Carton Range,Item Name,Dimensions (cm),Qty in Step,Load Position,Cumulative Cartons"
+    ];
     let cumulative = 0;
 
     packedResult.steps.forEach((stepArr, sIdx) => {
@@ -1171,11 +1186,11 @@
       groups.forEach((g) => {
         cumulative += g.qty;
         const safeName = g.name.replace(/"/g, '""');
-        csv += `Step ${stepNum},"${rangeStr}","${safeName}","${g.dims}",${g.qty},"${g.pos}",${cumulative}
-`;
+        rows.push(`Step ${stepNum},"${rangeStr}","${safeName}","${g.dims}",${g.qty},"${g.pos}",${cumulative}`);
       });
     });
 
+    const csv = "\uFEFF" + rows.join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1187,40 +1202,58 @@
     URL.revokeObjectURL(url);
   };
 
-  /* ------------------------------------------------------------------------
-     LIFECYCLE HOOKS
-     ------------------------------------------------------------------------ */
   window.Planner3D = {
     onOpen: async () => {
-      await ensureLibraries();
-      initThreeJS();
-      updateContainerInfoDisplay();
-      setTimeout(onWindowResize, 50);
+      try {
+        await ensureLibraries();
+        initThreeJS();
+        updateContainerInfoDisplay();
+        requestAnimationFrame(() => {
+          onWindowResize();
+          updateContainerWireframe();
+        });
+      } catch (e) {
+        showModal("3D Engine Load Error", "Failed to load Three.js from CDN. Check internet connection and try again.");
+      }
     }
   };
 
-  window.addEventListener("DOMContentLoaded", () => {
+  function bindPlannerEvents() {
+    if (bindPlannerEvents._done) return;
+    bindPlannerEvents._done = true;
+
     updateContainerInfoDisplay();
     window.addEventListener("resize", onWindowResize);
 
-    document.getElementById("container-select").addEventListener("change", () => {
-      updateContainerInfoDisplay();
-      updateContainerWireframe();
-      if (rawItemsData.length > 0 && !isPackingBusy) {
-        runPackingAlgorithmAsync();
-      }
-    });
+    const cSelect = document.getElementById("container-select");
+    if (cSelect) {
+      cSelect.addEventListener("change", () => {
+        updateContainerInfoDisplay();
+        updateContainerWireframe();
+        if (rawItemsData.length > 0 && !isPackingBusy) {
+          runPackingAlgorithmAsync();
+        }
+      });
+    }
 
     const dz = document.getElementById("csv-dropzone");
-    dz.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dz.classList.add("border-indigo-400", "bg-indigo-950/30");
-    });
-    dz.addEventListener("dragleave", () => {
-      dz.classList.remove("border-indigo-400", "bg-indigo-950/30");
-    });
-    dz.addEventListener("drop", () => {
-      dz.classList.remove("border-indigo-400", "bg-indigo-950/30");
-    });
-  });
+    if (dz) {
+      dz.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dz.classList.add("border-indigo-400", "bg-indigo-950/30");
+      });
+      dz.addEventListener("dragleave", () => {
+        dz.classList.remove("border-indigo-400", "bg-indigo-950/30");
+      });
+      dz.addEventListener("drop", () => {
+        dz.classList.remove("border-indigo-400", "bg-indigo-950/30");
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindPlannerEvents);
+  } else {
+    bindPlannerEvents();
+  }
 })();

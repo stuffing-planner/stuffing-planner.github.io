@@ -39,7 +39,8 @@
   padding: 0;
 }
 
-body {
+html, body {
+  height: 100%;
   font-family: var(--font);
   background-color: var(--bg);
   color: var(--text);
@@ -516,9 +517,9 @@ body {
   background: var(--surface-alt);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  padding: 12px 14px;
+  padding: 13px 15px;
 }
-.metric-box.highlight { background: var(--teal-bg); border-color: rgba(45, 212, 191, 0.45); }
+.metric-box.highlight { background: var(--teal-bg); border-color: rgba(45, 212, 191, 0.5); }
 .metric-box.navy-box { background: var(--indigo-soft); border-color: rgba(129, 140, 248, 0.4); }
 
 .metric-label {
@@ -527,14 +528,27 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-light);
-  margin-bottom: 4px;
+  margin-bottom: 5px;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.metric-primary { font-size: 1.08rem; font-weight: 800; color: #ffffff; line-height: 1.3; }
-.metric-secondary { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; font-weight: 500; }
+/* Large, crisp CM primary readout */
+.metric-primary { font-size: 1.24rem; font-weight: 800; color: #ffffff; line-height: 1.3; letter-spacing: -0.01em; }
+.metric-secondary { font-size: 0.82rem; color: var(--text-light); margin-top: 3px; font-weight: 500; }
+
+.table-cm-big {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.35;
+}
+.table-in-sub {
+  font-size: 0.74rem;
+  color: var(--text-light);
+  font-weight: 500;
+}
 
 .badge {
   display: inline-flex;
@@ -614,7 +628,7 @@ body {
 
 .table-section { margin-top: 22px; }
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-#packingTable { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 1020px; }
+#packingTable { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 1040px; }
 #packingTable th {
   background: var(--surface-alt);
   color: #a5b4fc;
@@ -639,9 +653,9 @@ body {
 }
 
 .table-ctn-input {
-  width: 66px;
-  padding: 4px 6px;
-  font-size: 0.82rem;
+  width: 68px;
+  padding: 5px 6px;
+  font-size: 0.84rem;
   font-weight: 700;
   text-align: center;
   background: var(--surface-input);
@@ -649,13 +663,72 @@ body {
   border: 1px solid var(--border-strong);
   border-radius: 6px;
 }
+.table-ctn-input:focus {
+  outline: none;
+  border-color: var(--indigo-hover);
+}
 
 .empty-state { text-align: center; padding: 36px 16px; color: var(--text-light); font-size: 0.9rem; }
 .helper-text { font-size: 0.74rem; color: var(--text-light); margin-top: 4px; }
 
 /* ==========================================================================
-   4. CARGOPACK 3D PRO v3.0 (TAILWIND BORDER & SLIDER SUPPORT)
+   4. CARGOPACK 3D PRO v3.0 — GUARANTEED FULLSCREEN RESPONSIVE SHELL
    ========================================================================== */
+.p3d-shell {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  z-index: 40;
+}
+
+.p3d-sidebar {
+  width: 100%;
+  max-height: 44dvh;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid #1e293b;
+  flex-shrink: 0;
+}
+
+.p3d-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.p3d-canvas-box {
+  flex: 1 1 auto;
+  min-height: 200px;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+@media (min-width: 1024px) {
+  .p3d-shell {
+    flex-direction: row;
+  }
+  .p3d-sidebar {
+    width: 380px;
+    max-height: none;
+    height: 100%;
+    border-bottom: none;
+    border-right: 1px solid #1e293b;
+  }
+  .p3d-main {
+    height: 100%;
+  }
+}
+
 #planner3dView *, #planner3dView ::before, #planner3dView ::after {
   box-sizing: border-box;
   border-style: solid;
@@ -668,11 +741,6 @@ body {
 #planner3dView .border-t { border-top-width: 1px; }
 #planner3dView .border-r { border-right-width: 1px; }
 #planner3dView .border-dashed { border-style: dashed; }
-
-@media (min-width: 1024px) {
-  #planner3dView .lg\:border-b-0 { border-bottom-width: 0; }
-  #planner3dView .lg\:border-r { border-right-width: 1px; }
-}
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: #0f172a; }

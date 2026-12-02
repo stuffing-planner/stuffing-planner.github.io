@@ -19,7 +19,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Unified Dark Mode Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body class="h-full">
 
@@ -492,12 +492,12 @@
   </div>
 
   <!-- ========================================================================
-       VIEW 2: CARGOPACK 3D PRO v3.0 (EXACT ORIGINAL 3D CONTAINER PLANNER UI)
+       VIEW 2: CARGOPACK 3D PRO v3.0 (FIXED FULLSCREEN VIEWPORT + NO OVERLAY BLOCK)
        ======================================================================== -->
-  <div id="planner3dView" class="h-full bg-slate-950 text-slate-100 overflow-hidden flex flex-col lg:flex-row" style="display:none;">
+  <div id="planner3dView" class="p3d-shell bg-slate-950 text-slate-100" style="display:none;">
 
-    <!-- Custom Modal Notification (No native alert/confirm) -->
-    <div id="modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <!-- Custom Modal Notification (Controlled cleanly via style.display) -->
+    <div id="modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 items-center justify-center p-4" style="display:none;">
       <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl">
         <div class="flex items-center space-x-3 mb-3">
           <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
@@ -513,7 +513,7 @@
     </div>
 
     <!-- LEFT SIDEBAR: Controls, CSV Upload, Cargo Table, Stats -->
-    <aside class="w-full lg:w-[370px] xl:w-[390px] bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col max-h-[45vh] lg:max-h-full lg:h-full z-20 shadow-2xl shrink-0">
+    <aside class="p3d-sidebar bg-slate-900 border-slate-800 z-20 shadow-2xl">
       <!-- Navigation Strip (Back to CBM Calculator & Logout) -->
       <div class="px-3.5 py-2 bg-slate-950 border-b border-slate-800/90 flex items-center justify-between shrink-0">
         <button type="button" id="btnBackToCalc" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 hover:text-white rounded-lg text-[11px] font-semibold flex items-center space-x-1.5 transition cursor-pointer">
@@ -526,7 +526,7 @@
       </div>
 
       <!-- Brand Header -->
-      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60 shrink-0">
+      <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60 shrink-0">
         <div class="flex items-center space-x-2.5">
           <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/30">
             <i class="fa-solid fa-cubes"></i>
@@ -540,7 +540,7 @@
       </div>
 
       <!-- Scrollable Sidebar Body -->
-      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
 
         <!-- 1. Container Type Selector -->
         <div class="space-y-1.5">
@@ -548,7 +548,7 @@
             <span>1. Container Type</span>
             <span id="container-dims-hint" class="font-mono text-[10px] text-indigo-400">12.03 × 2.35 × 2.69 m</span>
           </label>
-          <select id="container-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500 transition cursor-pointer">
+          <select id="container-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500 transition cursor-pointer">
             <option value="20ft">20' Standard — 33.14 CBM (5.90 × 2.35 × 2.39m)</option>
             <option value="40ft">40' Standard — 67.57 CBM (12.03 × 2.35 × 2.39m)</option>
             <option value="40hc" selected>40' High Cube — 76.05 CBM (12.03 × 2.35 × 2.69m)</option>
@@ -565,11 +565,11 @@
             </button>
           </div>
 
-          <div id="csv-dropzone" class="relative border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-3.5 text-center transition bg-slate-800/40 group">
+          <div id="csv-dropzone" class="relative border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-3 text-center transition bg-slate-800/40 group">
             <input type="file" id="csv-file-input" accept=".csv" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" onchange="handleFileUpload(event)" />
             <div class="flex flex-col items-center pointer-events-none space-y-1">
-              <div class="w-9 h-9 rounded-full bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition">
-                <i class="fa-solid fa-cloud-arrow-up text-base"></i>
+              <div class="w-8 h-8 rounded-full bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition">
+                <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
               </div>
               <span id="uploaded-filename" class="text-xs text-slate-200 font-medium">Drop CSV file here or click to upload</span>
               <span class="text-[10px] text-slate-400">Item Name, Length (cm), Width (cm), Height (cm), Quantity, Color (opt)</span>
@@ -591,18 +591,18 @@
               <span id="total-items-badge" class="text-[10px] bg-slate-800 text-indigo-300 px-2 py-0.5 rounded-full border border-slate-700 font-mono">0 units</span>
             </div>
           </div>
-          <div class="max-h-36 overflow-y-auto border border-slate-800 rounded-xl bg-slate-950/50">
+          <div class="max-h-32 overflow-y-auto border border-slate-800 rounded-xl bg-slate-950/50">
             <table class="w-full text-left text-xs text-slate-300">
               <thead class="bg-slate-900/95 sticky top-0 text-[11px] text-slate-400 border-b border-slate-800">
                 <tr>
-                  <th class="py-2 px-2.5">SKU / Item</th>
-                  <th class="py-2 px-2">L×W×H (cm)</th>
-                  <th class="py-2 px-2.5 text-right">Qty</th>
+                  <th class="py-1.5 px-2.5">SKU / Item</th>
+                  <th class="py-1.5 px-2">L×W×H (cm)</th>
+                  <th class="py-1.5 px-2.5 text-right">Qty</th>
                 </tr>
               </thead>
               <tbody id="cargo-table-body" class="divide-y divide-slate-800/60">
                 <tr>
-                  <td colspan="3" class="p-4 text-center text-slate-500 italic text-xs">Upload a CSV file to load cargo items.</td>
+                  <td colspan="3" class="p-3 text-center text-slate-500 italic text-xs">Upload a CSV file or click Import above.</td>
                 </tr>
               </tbody>
             </table>
@@ -611,11 +611,11 @@
 
         <!-- 4. Run AI Multi-Pass Packing Button -->
         <div class="space-y-2">
-          <button type="button" id="run-pack-btn" onclick="runPackingAlgorithmAsync()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2 transition active:scale-[0.99] cursor-pointer">
+          <button type="button" id="run-pack-btn" onclick="runPackingAlgorithmAsync()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2 transition active:scale-[0.99] cursor-pointer">
             <i id="run-pack-icon" class="fa-solid fa-wand-magic-sparkles"></i>
             <span id="run-pack-text">Run AI Multi-Pass Packing</span>
           </button>
-          <div id="packing-progress-wrap" class="hidden space-y-1">
+          <div id="packing-progress-wrap" style="display:none;" class="space-y-1">
             <div class="flex justify-between text-[10px] text-indigo-300 font-mono">
               <span id="packing-progress-label">Optimizing pass 1...</span>
               <span id="packing-progress-pct">0%</span>
@@ -627,34 +627,34 @@
         </div>
 
         <!-- 5. Real-Time Packing Statistics Panel -->
-        <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-3">
+        <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3 space-y-2.5">
           <div class="flex items-center justify-between">
             <h4 class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Packing Statistics</h4>
             <i class="fa-solid fa-chart-pie text-indigo-400 text-xs"></i>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+            <div class="bg-slate-900/70 p-2 rounded-lg border border-slate-800">
               <span class="text-slate-400 block text-[10px]">Container Vol</span>
-              <span id="stat-container-vol" class="font-bold text-white text-sm font-mono">76.05 CBM</span>
+              <span id="stat-container-vol" class="font-bold text-white text-xs sm:text-sm font-mono">76.05 CBM</span>
             </div>
-            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+            <div class="bg-slate-900/70 p-2 rounded-lg border border-slate-800">
               <span class="text-slate-400 block text-[10px]">Packed Vol</span>
-              <span id="stat-packed-vol" class="font-bold text-emerald-400 text-sm font-mono">0.00 CBM</span>
+              <span id="stat-packed-vol" class="font-bold text-emerald-400 text-xs sm:text-sm font-mono">0.00 CBM</span>
             </div>
-            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+            <div class="bg-slate-900/70 p-2 rounded-lg border border-slate-800">
               <span class="text-slate-400 block text-[10px]">Packed Units</span>
-              <span id="stat-packed-units" class="font-bold text-indigo-300 text-sm font-mono">0 / 0</span>
+              <span id="stat-packed-units" class="font-bold text-indigo-300 text-xs sm:text-sm font-mono">0 / 0</span>
             </div>
-            <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
+            <div class="bg-slate-900/70 p-2 rounded-lg border border-slate-800">
               <span class="text-slate-400 block text-[10px]">Efficiency</span>
-              <span id="stat-efficiency" class="font-bold text-white text-sm font-mono">0.0%</span>
+              <span id="stat-efficiency" class="font-bold text-white text-xs sm:text-sm font-mono">0.0%</span>
             </div>
           </div>
-          <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800">
+          <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
             <div id="efficiency-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full transition-all duration-500 rounded-full" style="width: 0%"></div>
           </div>
           <div id="packing-summary-text" class="text-[11px] text-slate-400 leading-snug">
-            Upload a CSV manifest and run packing to compute optimal 3D container layout.
+            Upload a CSV manifest or import from Packing List to view 3D layout.
           </div>
         </div>
 
@@ -667,34 +667,34 @@
     </aside>
 
     <!-- RIGHT MAIN AREA: 3D Viewport + Custom Loading Sequence Playback Bar -->
-    <main class="flex-1 flex flex-col h-full min-h-0 relative overflow-hidden bg-slate-900">
+    <main class="p3d-main bg-slate-900">
 
       <!-- 3D Three.js Canvas Container -->
-      <div id="canvas-container" class="flex-1 w-full min-h-0 relative cursor-grab active:cursor-grabbing bg-[#0f172a]">
+      <div id="canvas-container" class="p3d-canvas-box cursor-grab active:cursor-grabbing bg-[#0f172a]">
 
         <!-- High-Contrast Instructional Overlay -->
-        <div class="absolute top-3 left-3 z-10 pointer-events-none bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3.5 py-2 text-[11px] text-slate-200 shadow-xl flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span><i class="fa-solid fa-rotate text-indigo-400 mr-1"></i>Touch/Left Click: Rotate</span>
+        <div class="absolute top-3 left-3 z-10 pointer-events-none bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-1.5 text-[11px] text-slate-200 shadow-xl flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span><i class="fa-solid fa-rotate text-indigo-400 mr-1"></i>Touch/Drag: Rotate</span>
           <span class="text-slate-600 hidden sm:inline">|</span>
-          <span><i class="fa-solid fa-hand text-indigo-400 mr-1"></i>Right Click: Pan</span>
+          <span><i class="fa-solid fa-hand text-indigo-400 mr-1"></i>2-Finger/Right: Pan</span>
           <span class="text-slate-600 hidden sm:inline">|</span>
-          <span><i class="fa-solid fa-magnifying-glass-plus text-indigo-400 mr-1"></i>Scroll/Pinch: Zoom</span>
+          <span><i class="fa-solid fa-magnifying-glass-plus text-indigo-400 mr-1"></i>Pinch/Scroll: Zoom</span>
         </div>
 
         <!-- Top-Right Status Badge -->
-        <div class="absolute top-3 right-3 z-10 bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-200 shadow-xl flex items-center space-x-2">
+        <div class="absolute top-3 right-3 z-10 bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200 shadow-xl flex items-center space-x-2">
           <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
-          <span id="canvas-status-label" class="font-medium">Ready — Upload CSV</span>
+          <span id="canvas-status-label" class="font-medium">Ready — 3D Container</span>
         </div>
 
-        <!-- Lazy-Load Spinner Overlay -->
-        <div id="p3d-lazy-loader" class="hidden absolute inset-0 z-25 bg-slate-950/90 flex flex-col items-center justify-center space-y-3 text-indigo-300">
+        <!-- Lazy-Load Spinner Overlay (Controlled purely via style.display) -->
+        <div id="p3d-lazy-loader" class="absolute inset-0 z-30 bg-slate-950/90 items-center justify-center flex-col space-y-3 text-indigo-300" style="display:none;">
           <i class="fa-solid fa-spinner fa-spin text-2xl"></i>
           <span class="text-xs font-semibold tracking-wide">Loading 3D Engine...</span>
         </div>
 
-        <!-- Interactive Hover Tooltip (Raycaster) -->
-        <div id="box-tooltip" class="hidden absolute z-30 pointer-events-none bg-slate-950/95 border border-indigo-500/60 text-white text-xs rounded-xl px-3.5 py-2.5 shadow-2xl max-w-xs">
+        <!-- Interactive Hover/Tap Tooltip (Raycaster) -->
+        <div id="box-tooltip" class="absolute z-30 pointer-events-none bg-slate-950/95 border border-indigo-500/60 text-white text-xs rounded-xl px-3.5 py-2.5 shadow-2xl max-w-xs" style="display:none;">
           <div class="flex items-center space-x-2 mb-1">
             <span id="tooltip-color" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
             <span id="tooltip-title" class="font-bold text-indigo-300"></span>
@@ -706,28 +706,28 @@
       </div>
 
       <!-- BOTTOM PLAYBACK BAR: Custom Carton-by-Carton / Batch-Size Controls -->
-      <section class="bg-slate-950 border-t border-slate-800 px-4 py-3 z-20 shrink-0 space-y-2.5">
+      <section class="bg-slate-950 border-t border-slate-800 px-3.5 py-2.5 z-20 shrink-0 space-y-2">
 
         <!-- Row 1: Step Instruction Banner + Step Mode / Batch Size Controls -->
-        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2">
           <!-- Active Step Banner -->
-          <div class="flex items-start sm:items-center space-x-3 min-w-0">
-            <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+          <div class="flex items-start sm:items-center space-x-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
               <i class="fa-solid fa-dolly"></i>
             </div>
             <div class="min-w-0">
               <div id="step-instruction-title" class="text-xs font-bold text-amber-400 uppercase tracking-wider truncate">
                 Step 0 of 0 (0 / 0 Cartons)
               </div>
-              <div id="step-instruction-desc" class="text-xs sm:text-sm font-medium text-slate-100 truncate">
-                Upload a CSV file and click "Run AI Multi-Pass Packing" to generate loading steps.
+              <div id="step-instruction-desc" class="text-xs font-medium text-slate-100 truncate">
+                Upload a CSV file or click "Import from CBM Packing List" to generate loading steps.
               </div>
             </div>
           </div>
 
           <!-- Live Step Mode & Batch Size Selector -->
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <div class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <div class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2 py-1">
               <label for="step-mode-select" class="text-[11px] font-semibold text-slate-400">Step Mode:</label>
               <select id="step-mode-select" onchange="onStepModeChange()" class="bg-slate-800 text-xs text-white font-medium rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
                 <option value="single">Carton-by-Carton (1)</option>
@@ -736,12 +736,12 @@
               </select>
             </div>
 
-            <div id="batch-size-wrap" class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+            <div id="batch-size-wrap" class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2 py-1">
               <label for="batch-size-input" class="text-[11px] font-semibold text-slate-400">Cartons/Step:</label>
-              <input id="batch-size-input" type="number" min="1" max="5000" value="10" oninput="onBatchSizeInput()" class="w-16 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white font-mono text-center focus:outline-none focus:border-indigo-500" />
+              <input id="batch-size-input" type="number" min="1" max="5000" value="10" oninput="onBatchSizeInput()" class="w-14 bg-slate-800 border border-slate-700 rounded-lg px-1.5 py-1 text-xs text-white font-mono text-center focus:outline-none focus:border-indigo-500" />
             </div>
 
-            <div class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+            <div class="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2 py-1">
               <label for="speed-select" class="text-[11px] font-semibold text-slate-400">Speed:</label>
               <select id="speed-select" onchange="onSpeedChange()" class="bg-slate-800 text-xs text-indigo-300 font-mono font-semibold rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
                 <option value="0.5">0.5x</option>
@@ -755,9 +755,9 @@
         </div>
 
         <!-- Row 2: Interactive Timeline Slider + Playback Buttons -->
-        <div class="flex flex-col md:flex-row items-center gap-3">
+        <div class="flex flex-col md:flex-row items-center gap-2.5">
           <!-- Timeline Scrubber -->
-          <div class="w-full md:flex-1 flex items-center space-x-3">
+          <div class="w-full md:flex-1 flex items-center space-x-2.5">
             <span class="text-[11px] font-mono text-slate-400 shrink-0">0</span>
             <input id="step-slider" type="range" min="0" max="0" value="0" oninput="onSliderScrub(this.value)" class="timeline-slider flex-1 w-full" />
             <span id="slider-max-label" class="text-[11px] font-mono text-slate-400 shrink-0 min-w-[28px] text-right">0</span>
@@ -765,24 +765,24 @@
 
           <!-- Playback Buttons -->
           <div class="flex items-center space-x-1.5 shrink-0">
-            <button type="button" onclick="stepReset()" class="p-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-xl text-xs transition cursor-pointer" title="Reset to Empty Container (Step 0)">
+            <button type="button" onclick="stepReset()" class="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-xl text-xs transition cursor-pointer" title="Reset to Empty Container (Step 0)">
               <i class="fa-solid fa-backward-step"></i>
             </button>
-            <button type="button" onclick="stepPrev()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-medium flex items-center space-x-1 transition cursor-pointer">
+            <button type="button" onclick="stepPrev()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-medium flex items-center space-x-1 transition cursor-pointer">
               <i class="fa-solid fa-chevron-left"></i>
               <span>Prev</span>
             </button>
-            <button type="button" id="play-pause-btn" onclick="togglePlayPause()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 shadow-md shadow-indigo-600/25 transition min-w-[96px] justify-center cursor-pointer">
+            <button type="button" id="play-pause-btn" onclick="togglePlayPause()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 shadow-md shadow-indigo-600/25 transition min-w-[88px] justify-center cursor-pointer">
               <i id="play-icon" class="fa-solid fa-play"></i>
               <span id="play-text">Play</span>
             </button>
-            <button type="button" onclick="stepNext()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-medium flex items-center space-x-1 transition cursor-pointer">
+            <button type="button" onclick="stepNext()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-medium flex items-center space-x-1 transition cursor-pointer">
               <span>Next</span>
               <i class="fa-solid fa-chevron-right"></i>
             </button>
-            <button type="button" onclick="showFullContainer()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-indigo-500/40 text-indigo-300 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer" title="Show Full Container">
+            <button type="button" onclick="showFullContainer()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-indigo-500/40 text-indigo-300 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer" title="Show Full Container">
               <i class="fa-solid fa-eye"></i>
-              <span class="hidden sm:inline">Full Container</span>
+              <span>Full</span>
             </button>
           </div>
         </div>
@@ -851,18 +851,9 @@
   <!-- Toast Notification -->
   <div class="toast" id="toast" role="status" aria-live="polite">Done!</div>
 
-  <!-- Modular Scripts (Cache-busted v5) -->
-  <script src="auth.js?v=5"></script>
-  <script>
-    if (!window.AppNav) {
-      var err = document.getElementById("loginError");
-      if (err) {
-        err.style.display = "block";
-        err.textContent = "Error: auth.js file load nahi hui. GitHub par file ka naam 'auth.js' check karein.";
-      }
-    }
-  </script>
-  <script src="calculator.js?v=5"></script>
-  <script src="planner3d.js?v=5"></script>
+  <!-- Modular Scripts (Cache-busted v6) -->
+  <script src="auth.js?v=6"></script>
+  <script src="calculator.js?v=6"></script>
+  <script src="planner3d.js?v=6"></script>
 </body>
 </html>
