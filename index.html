@@ -1,824 +1,745 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Export Packing, Weight & Rate Studio</title>
+  <title>3D Export Packing, Weight, Cost & CBM Calculator</title>
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js r128 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- OrbitControls for Three.js r128 -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
   <style>
-    body {
-      background-color: #0b1120;
-      color: #e2e8f0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    }
+    /* Custom scrollbar for sleek dashboard panels */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
     input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      opacity: 1;
-    }
-    .glass-card {
+    input[type="number"]::-webkit-outer-spin-button { opacity: 1; }
+    .glass-panel {
       background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(51, 65, 85, 0.8);
-      backdrop-filter: blur(8px);
-    }
-    .grid-pill {
-      transition: all 0.15s ease;
-    }
-    .grid-pill.active {
-      background-color: rgba(16, 185, 129, 0.18);
-      border-color: #10b981;
-      color: #6ee7b7;
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.75);
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-amber-500 selection:text-slate-950 min-h-screen flex flex-col">
 
-  <!-- Top Header Bar -->
-  <header class="border-b border-slate-800 bg-slate-950/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-black text-lg shadow-md">
-        📦
-      </div>
-      <div>
-        <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-base sm:text-lg font-bold text-white tracking-tight">3D Export Packing, Weight & Rate Studio</h1>
-          <span id="header-spec-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-            3mm Foam • 5P 660g • 7P 960g • Max Net 10.5kg
-          </span>
+  <!-- Top Navigation Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/95 sticky top-0 z-30 px-4 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+          <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+          </svg>
         </div>
-        <p class="text-xs text-slate-400">Item (3mm Foam) → 5-Ply Inner → 7-Ply Master, Net Weight & Cheapest Sheet Rate</p>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-white">3D Export Packing, Weight & Rate Studio</h1>
+            <span id="header-spec-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">3mm Foam &bull; 5P 660g &bull; 7P 960g &bull; Max Net 10.5kg</span>
+          </div>
+          <p id="app-subtitle" class="text-[11px] text-slate-400">Item (3mm Foam) &rarr; 5-Ply Inner &rarr; 7-Ply Master, Net Weight &amp; Cheapest Sheet Rate</p>
+        </div>
       </div>
-    </div>
 
-    <div class="flex items-center gap-2">
-      <button id="open-settings-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition cursor-pointer">
-        <span>⚙️ Settings</span>
-      </button>
-      <button id="reset-all-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1 transition cursor-pointer">
-        <span>↻ Reset</span>
-      </button>
-      <button id="copy-spec-btn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer">
-        <span>📋 Copy Packing Spec</span>
-      </button>
+      <!-- Quick Controls -->
+      <div class="flex items-center gap-2">
+        <!-- Settings Modal Trigger -->
+        <button id="open-settings-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500/40 text-xs font-semibold text-amber-300 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span id="settings-btn-text">Settings</span>
+        </button>
+
+        <!-- Language Toggle -->
+        <button id="lang-toggle" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="lang-label">Hinglish / EN</span>
+        </button>
+
+        <!-- Reset All Button -->
+        <button id="reset-all-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-500/40 text-xs font-medium text-slate-200 hover:text-rose-300 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span id="reset-btn-text">Reset</span>
+        </button>
+
+        <!-- Copy Spec Button -->
+        <button id="copy-spec-btn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs shadow-md shadow-amber-500/20 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span id="copy-btn-text">Copy Packing Spec</span>
+        </button>
+      </div>
     </div>
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3">
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-    <!-- Left Control Panel -->
-    <div class="lg:col-span-5 xl:col-span-4 flex flex-col gap-3">
+    <!-- LEFT SIDEBAR: COMPACT 2-TAB WORKSPACE + ALWAYS-VISIBLE SUMMARY (Zero-Duplication Workflow) -->
+    <section class="lg:col-span-5 xl:col-span-4 flex flex-col gap-3">
 
-      <!-- STEP 1: ITEM DIMENSIONS & WEIGHT -->
-      <section class="glass-card rounded-xl p-3.5 shadow-lg">
-        <div class="flex items-center justify-between mb-2.5">
-          <div class="flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/40 text-xs font-bold flex items-center justify-center">1</span>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-blue-300">Item Size & Net Weight</h2>
-          </div>
-          <span class="text-[11px] text-slate-400" title="Copy 3 cells from Excel (L W H) and paste in Length box">Smart Excel Paste</span>
-        </div>
+      <!-- Tab Switcher Bar -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-900 border border-slate-800 p-1.5 rounded-2xl">
+        <button type="button" id="tab-btn-1" onclick="setSidebarTab(1)" class="py-2 px-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shadow transition flex items-center justify-center gap-1.5">
+          <span>1. Sizes &amp; Grid</span>
+        </button>
+        <button type="button" id="tab-btn-2" onclick="setSidebarTab(2)" class="py-2 px-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition flex items-center justify-center gap-1.5">
+          <span>2. Rates, Weight &amp; CBM</span>
+        </button>
+      </div>
 
-        <div class="grid grid-cols-3 gap-2 mb-2.5">
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Length (cm)</label>
-            <input id="item-l" type="number" step="0.1" min="0.1" value="35"
-              class="smart-paste-input w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white outline-none" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Width (cm)</label>
-            <input id="item-w" type="number" step="0.1" min="0.1" value="23"
-              class="smart-paste-input w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white outline-none" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Height (cm)</label>
-            <input id="item-h" type="number" step="0.1" min="0.1" value="7"
-              class="smart-paste-input w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white outline-none" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Item Net Wt (kg/pc)</label>
-            <input id="item-wt" type="number" step="0.01" min="0" value="0.65"
-              class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white outline-none" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Pieces / 5-Ply Inner</label>
-            <input id="pcs-per-inner" type="number" step="1" min="1" value="1"
-              class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-white outline-none" />
-          </div>
-        </div>
-      </section>
-
-      <!-- STEP 2: 5-PLY INNER CARTON -->
-      <section class="glass-card rounded-xl p-3.5 shadow-lg">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div class="flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-bold flex items-center justify-center">2</span>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-amber-300">5-Ply Inner Carton</h2>
-          </div>
-
-          <!-- Quick Radio Buttons (1.5 cm vs 2 cm Side+Top Wall) -->
-          <div class="flex items-center gap-1.5 bg-slate-950/90 px-2 py-1 rounded-lg border border-slate-800">
-            <span class="text-[10px] text-slate-400 font-medium">Wall:</span>
-            <label class="inline-flex items-center gap-1 cursor-pointer text-[11px] font-semibold text-amber-200 hover:text-amber-300">
-              <input type="radio" name="quick-inner-allow" value="1.5" class="accent-amber-500 cursor-pointer" />
-              <span>1.5 cm</span>
-            </label>
-            <label class="inline-flex items-center gap-1 cursor-pointer text-[11px] font-semibold text-amber-200 hover:text-amber-300 ml-1">
-              <input type="radio" name="quick-inner-allow" value="2" class="accent-amber-500 cursor-pointer" />
-              <span>2 cm</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2.5">
-          <span id="inner-allow-label">Side +1.0cm • T/B +1.0cm (incl. 3mm foam)</span>
-          <div class="flex items-center gap-1">
-            <button id="inner-mode-auto" type="button" class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer">Auto</button>
-            <button id="inner-mode-manual" type="button" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold text-[10px] cursor-pointer">Manual</button>
-          </div>
-        </div>
-
-        <!-- Manual Inner Inputs (Hidden in Auto) -->
-        <div id="manual-inner-box" class="hidden grid-cols-3 gap-2 mb-2.5">
-          <div>
-            <label class="block text-[10px] text-slate-400 mb-0.5">Inner L</label>
-            <input id="man-inner-l" type="number" step="0.1" value="37" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" />
-          </div>
-          <div>
-            <label class="block text-[10px] text-slate-400 mb-0.5">Inner W</label>
-            <input id="man-inner-w" type="number" step="0.1" value="25" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" />
-          </div>
-          <div>
-            <label class="block text-[10px] text-slate-400 mb-0.5">Inner H</label>
-            <input id="man-inner-h" type="number" step="0.1" value="9" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white" />
-          </div>
-        </div>
-
-        <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2.5 flex items-center justify-between gap-2">
-          <div>
-            <div id="inner-spec-title" class="text-[10px] text-slate-400">5-Ply Inner Size (660 GSM, 22 BF)</div>
-            <div id="inner-dims-display" class="text-sm font-extrabold text-amber-400 tracking-wide">37.0 × 25.0 × 9.0 cm</div>
-          </div>
-          <button id="copy-inner-cells-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-bold transition cursor-pointer shrink-0">
-            📋 Copy 3 Cells
-          </button>
-          <div class="text-right shrink-0">
-            <div class="text-[10px] text-slate-400">Rate</div>
-            <div id="inner-rate-display" class="text-sm font-extrabold text-emerald-400">₹22.34</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- STEP 3: INNER GRID IN 7-PLY MASTER -->
-      <section class="glass-card rounded-xl p-3.5 shadow-lg flex-1 flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-xs font-bold flex items-center justify-center">3</span>
-              <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Inner Grid in 7-Ply Master</h2>
-            </div>
-            <div class="flex items-center gap-1">
-              <button id="grid-mode-auto" type="button" class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold text-[10px] cursor-pointer">Auto (Qty)</button>
-              <button id="grid-mode-manual" type="button" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold text-[10px] cursor-pointer">Manual</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 items-end mb-2.5">
-            <div id="auto-qty-box">
-              <label class="block text-[11px] text-slate-400 mb-1">Total Inners / Master</label>
-              <input id="inners-per-master" type="number" step="1" min="1" value="8"
-                class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-400 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white outline-none" />
-            </div>
-
-            <div id="manual-grid-box" class="hidden grid-cols-3 gap-1">
-              <div>
-                <label class="block text-[10px] text-slate-400 mb-0.5">Cols L</label>
-                <input id="man-grid-l" type="number" min="1" value="1" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs text-white" />
-              </div>
-              <div>
-                <label class="block text-[10px] text-slate-400 mb-0.5">Rows W</label>
-                <input id="man-grid-w" type="number" min="1" value="2" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs text-white" />
-              </div>
-              <div>
-                <label class="block text-[10px] text-slate-400 mb-0.5">Layers H</label>
-                <input id="man-grid-h" type="number" min="1" value="4" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs text-white" />
-              </div>
-            </div>
-
-            <!-- Balanced Grid + Single-Cell Copy Button -->
-            <div class="bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-1.5">
-              <div class="flex items-center gap-1.5">
-                <button id="copy-grid-cells-btn" type="button" title="Copy Grid (Single Cell) synced with Master"
-                  class="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold cursor-pointer">
-                  📋 Copy
-                </button>
-                <span class="text-[10px] text-slate-400">Grid</span>
-              </div>
-              <span id="active-grid-display" class="text-xs font-extrabold text-emerald-400">1 × 2 × 4</span>
-            </div>
-          </div>
-
-          <!-- Top Balanced Master Options -->
-          <div class="mb-2.5">
-            <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-              <span>Top Balanced Master Options (Click to switch):</span>
-              <span id="total-pcs-badge" class="text-emerald-400 font-semibold">8 Inners (8 Pcs)</span>
-            </div>
-            <div id="grid-options-container" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
+      <!-- TAB 1: SIZES & INNER ARRANGEMENT -->
+      <div id="tab-panel-1" class="flex flex-col gap-3">
+        <!-- Step 1: Item Size & Qty/Inner -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
           <div class="flex items-center justify-between mb-2.5">
-            <button id="rotate-inner-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer">
-              ↻ Rotate Inner 90°
-            </button>
-            <span id="rotation-status-label" class="text-[11px] text-slate-400">Standard (L×W)</span>
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 flex items-center justify-center text-[11px] font-bold">1</span>
+              <h2 id="step1-title" class="text-xs font-bold text-white uppercase tracking-wide">Item Size &amp; Qty / Inner</h2>
+            </div>
+            <span class="text-[10px] font-mono text-sky-300 bg-sky-500/10 border border-sky-500/25 px-2 py-0.5 rounded-full">Excel Paste Ready (Ctrl+V)</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label id="lbl-item-l" class="block text-[11px] font-medium text-slate-400 mb-1">Length (cm)</label>
+              <input type="number" id="item-l" value="10" min="0" step="0.5" placeholder="Paste L×W×H" class="w-full bg-slate-800/90 border border-slate-700 focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-white outline-none transition">
+            </div>
+            <div>
+              <label id="lbl-item-w" class="block text-[11px] font-medium text-slate-400 mb-1">Width (cm)</label>
+              <input type="number" id="item-w" value="10" min="0" step="0.5" class="w-full bg-slate-800/90 border border-slate-700 focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-white outline-none transition">
+            </div>
+            <div>
+              <label id="lbl-item-h" class="block text-[11px] font-medium text-slate-400 mb-1">Height (cm)</label>
+              <input type="number" id="item-h" value="2" min="0" step="0.5" class="w-full bg-slate-800/90 border border-slate-700 focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-white outline-none transition">
+            </div>
+          </div>
+
+          <div class="mt-2.5 pt-2.5 border-t border-slate-800/80 grid grid-cols-2 gap-2">
+            <div>
+              <label id="lbl-item-wt" class="block text-[11px] font-medium text-sky-300 mb-1">Item Net Wt (kg/pc)</label>
+              <input type="number" id="item-wt" value="0.220" min="0" step="0.010" class="w-full bg-slate-800/90 border border-sky-500/40 focus:border-sky-400 rounded-xl px-2.5 py-1.5 text-sm font-mono font-semibold text-white outline-none transition">
+            </div>
+            <div>
+              <label id="lbl-pcs-inner" class="block text-[11px] font-medium text-slate-400 mb-1">Pieces / 5-Ply Inner</label>
+              <input type="number" id="pcs-per-inner" value="1" min="1" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-sm font-mono font-semibold text-white outline-none transition">
+            </div>
           </div>
         </div>
 
-        <!-- 7-PLY MASTER CARTON SUMMARY -->
-        <div class="bg-slate-950 border border-emerald-500/40 rounded-xl p-3 flex items-center justify-between gap-2">
+        <!-- Step 2: 5-Ply Inner Carton (Auto vs Manual) -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center text-[11px] font-bold">2</span>
+              <h2 id="step2-title" class="text-xs font-bold text-white uppercase tracking-wide">5-Ply Inner Carton</h2>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <!-- Quick Allowance Radio Buttons (Side + T/B Wall) -->
+              <div class="inline-flex items-center gap-2 bg-slate-800/90 border border-slate-700 rounded-lg px-2 py-0.5 text-[10px] font-mono">
+                <label class="inline-flex items-center gap-1 cursor-pointer text-amber-300 font-semibold">
+                  <input type="radio" name="inner-quick-allow" id="inner-allow-radio-15" value="1.5" class="accent-amber-500 cursor-pointer">
+                  <span>1.5 cm</span>
+                </label>
+                <span class="text-slate-600">|</span>
+                <label class="inline-flex items-center gap-1 cursor-pointer text-amber-300 font-semibold">
+                  <input type="radio" name="inner-quick-allow" id="inner-allow-radio-20" value="2.0" class="accent-amber-500 cursor-pointer">
+                  <span>2 cm</span>
+                </label>
+              </div>
+              <div class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
+                <button type="button" id="inner-mode-auto" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500 text-slate-950 transition">Auto (Settings)</button>
+                <button type="button" id="inner-mode-manual" class="px-2 py-0.5 rounded-md text-[10px] font-semibold text-slate-300 hover:text-white transition">Manual Size</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="inner-auto-allowances" class="flex items-center justify-between bg-slate-800/60 border border-slate-700/70 rounded-xl px-2.5 py-1.5 mb-2 text-[11px]">
+            <span id="inner-active-rule-label" class="text-slate-300 font-mono">Side +1.0cm &bull; T/B +1.25cm (incl. 3mm foam)</span>
+            <button type="button" onclick="openSettingsModal()" class="text-[10px] font-semibold text-amber-400 hover:underline">Edit in Settings</button>
+          </div>
+
+          <div id="inner-manual-inputs" class="hidden mb-2 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-semibold text-amber-300">Direct 5-Ply Inner Size (cm)</span>
+              <span id="inner-fit-warning" class="hidden text-[10px] font-semibold text-rose-400">&#9888; Smaller than Item</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input type="number" id="manual-inner-l" value="12" min="0" step="0.5" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1 text-xs font-mono font-bold text-amber-300 outline-none">
+              <input type="number" id="manual-inner-w" value="12" min="0" step="0.5" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1 text-xs font-mono font-bold text-amber-300 outline-none">
+              <input type="number" id="manual-inner-h" value="4.5" min="0" step="0.5" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1 text-xs font-mono font-bold text-amber-300 outline-none">
+            </div>
+          </div>
+
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+            <div>
+              <div id="inner-res-label" class="text-[10px] text-amber-300/80 font-medium">5-Ply Inner Size (660 GSM, 22 BF)</div>
+              <div id="inner-dim-cm" class="text-sm font-mono font-bold text-amber-400">12.0 &times; 12.0 &times; 4.5 cm</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="copy-inner-cells-btn" type="button" title="Copy Best Cut L, W, H for 3 Excel cells" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-[10px] font-bold text-amber-300 transition flex items-center gap-1">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Copy 3 Cells</span>
+              </button>
+              <div class="text-right">
+                <div class="text-[10px] text-slate-400">Rate</div>
+                <div id="inner-rate-badge" class="text-xs font-mono font-bold text-emerald-300">&#8377;6.59</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Inner Placement Grid in 7-Ply Master -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-[11px] font-bold">3</span>
+              <h2 id="step3-title" class="text-xs font-bold text-white uppercase tracking-wide">Inner Grid in 7-Ply Master</h2>
+            </div>
+            <div class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
+              <button type="button" id="grid-mode-auto" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500 text-slate-950 transition">Auto (Qty)</button>
+              <button type="button" id="grid-mode-manual" class="px-2 py-0.5 rounded-md text-[10px] font-semibold text-slate-300 hover:text-white transition">Manual (L&times;W&times;H)</button>
+            </div>
+          </div>
+
+          <!-- Auto (Qty) Best Balanced Grid Panel -->
+          <div id="grid-auto-panel" class="space-y-2">
+            <div class="flex items-center justify-between gap-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2">
+              <div class="flex-1">
+                <label id="lbl-auto-inner-qty" class="block text-[10px] font-semibold text-emerald-300 mb-0.5">Total Inners / Master</label>
+                <input type="number" id="auto-inner-qty" value="40" min="1" max="500" step="1" class="w-full bg-slate-900 border border-emerald-500/40 focus:border-emerald-400 rounded-lg px-2.5 py-1 text-sm font-mono font-bold text-white outline-none transition">
+              </div>
+              <div class="text-right">
+                <div class="flex items-center justify-end gap-1.5">
+                  <button id="copy-grid-cells-btn" type="button" title="Copy Inner Grid (L, W, H) for 3 Excel cells" class="px-1.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/40 text-[9px] font-bold text-emerald-300 transition flex items-center gap-1">
+                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span>Copy</span>
+                  </button>
+                  <span class="text-[10px] text-slate-400">Balanced Grid</span>
+                </div>
+                <div id="auto-selected-grid-badge" class="text-xs font-mono font-extrabold text-emerald-300 bg-slate-900/90 border border-emerald-500/30 px-2.5 py-1 rounded-lg mt-0.5">Auto Grid: 2 &times; 2 &times; 10</div>
+              </div>
+            </div>
+
+            <!-- Top 3 Best Balanced Grid Pills -->
+            <div id="top-grid-pills-wrap" class="space-y-1">
+              <div class="flex items-center justify-between text-[10px] text-slate-400">
+                <span>Top Balanced Master Options (Click to switch):</span>
+                <span id="total-inners-badge-auto" class="font-bold text-emerald-400">40 Inners (40 Pcs)</span>
+              </div>
+              <div id="top-grid-pills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Manual (L x W x H) Grid Panel -->
+          <div id="grid-manual-panel" class="hidden space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] text-slate-400">Custom Grid Arrangement</span>
+              <span id="total-inners-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">40 Inners (40 Pcs)</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label id="lbl-grid-l" class="block text-[10px] text-slate-400 mb-1">Along Length</label>
+                <input type="number" id="count-l" value="2" min="1" max="30" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white outline-none transition">
+              </div>
+              <div>
+                <label id="lbl-grid-w" class="block text-[10px] text-slate-400 mb-1">Along Width</label>
+                <input type="number" id="count-w" value="2" min="1" max="30" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white outline-none transition">
+              </div>
+              <div>
+                <label id="lbl-grid-h" class="block text-[10px] text-slate-400 mb-1">Layers Height</label>
+                <input type="number" id="count-h" value="10" min="1" max="30" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white outline-none transition">
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2.5 flex items-center justify-between gap-2">
+            <button id="rotate-inner-btn" type="button" class="flex-1 py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium text-slate-200 transition flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span id="rotate-btn-text">Rotate Inner 90&deg;</span>
+            </button>
+            <span id="rotate-status-text" class="text-[11px] font-mono text-slate-400 px-2">Standard (L&times;W)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CHEAPEST SHEET RATES, WEIGHT BREAKDOWN & CONTAINER CAPACITY -->
+      <div id="tab-panel-2" class="hidden flex-col gap-3">
+        <!-- Cheapest Orientation Carton Rate Summary (No Foam Rates) -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white uppercase tracking-wide">Cheapest Carton Rates (cm&divide;2.5)</span>
+            <button type="button" onclick="openSettingsModal()" class="text-[10px] font-semibold text-amber-400 hover:underline">Edit Sheet Rates</button>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 text-[11px] space-y-2">
+            <div>
+              <div class="flex justify-between">
+                <span class="text-slate-300">5-Ply Inner (@ &#8377;<span id="disp-inner-sheet-rate">90</span>):</span>
+                <span id="inner-cheapest-rate" class="font-mono font-bold text-amber-300">&#8377;6.59 / inner</span>
+              </div>
+              <div id="inner-best-orient" class="text-[10px] font-mono text-slate-400">Best Cut: 12.0&times;4.5&times;12.0 cm (4.8&times;1.8&times;4.8 in)</div>
+            </div>
+            <div class="pt-1.5 border-t border-slate-800/80">
+              <div class="flex justify-between">
+                <span class="text-slate-300">7-Ply Master (@ &#8377;<span id="disp-master-sheet-rate">110</span>):</span>
+                <span id="master-cheapest-rate" class="font-mono font-bold text-emerald-300">&#8377;58.08 / master</span>
+              </div>
+              <div id="master-best-orient" class="text-[10px] font-mono text-slate-400">Best Cut: 48.0&times;27.0&times;27.0 cm (19.2&times;10.8&times;10.8 in)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weight Breakdown (660 / 960 GSM + 3mm Foam) -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white uppercase tracking-wide">Weight Breakdown</span>
+            <span id="disp-max-net-badge" class="text-[10px] font-mono text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded-full">Max Net: 10.500 kg</span>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 text-[11px] space-y-1">
+            <div class="flex justify-between text-slate-200 font-semibold">
+              <span>Net Items (<span id="bd-pcs-count">40</span> pcs &times; <span id="bd-item-wt">0.220</span> kg):</span>
+              <span id="bd-net-wt" class="font-mono font-bold text-sky-300">8.800 kg</span>
+            </div>
+            <div class="flex justify-between text-slate-400">
+              <span>5-Ply Inners (<span id="bd-inner-count">40</span> &times; <span id="bd-inner-wt">0.036</span> kg @ <span id="disp-inner-gsm">660</span>g):</span>
+              <span id="bd-inners-wt" class="font-mono text-amber-300/90">1.440 kg</span>
+            </div>
+            <div class="flex justify-between text-slate-400">
+              <span>7-Ply Master (@ <span id="disp-master-gsm">960</span>g):</span>
+              <span id="bd-master-wt" class="font-mono text-emerald-300/90">0.720 kg</span>
+            </div>
+            <div class="flex justify-between text-slate-300 pt-1 border-t border-slate-800/80">
+              <span>Est. Gross Weight (Ref.):</span>
+              <span id="bd-gross-wt" class="font-mono font-bold text-slate-200">10.960 kg</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Master Inches & Container Load Estimation -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">7-Ply Master (Inches):</span>
+            <span id="master-dim-in" class="font-mono font-bold text-emerald-300">10.6 &times; 10.6 &times; 18.9 in</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center pt-1">
+            <div class="bg-slate-800/60 border border-slate-700/60 rounded-xl p-2">
+              <div class="text-[10px] text-slate-400">20' GP (~28 CBM)</div>
+              <div id="cap-20gp" class="text-sm font-mono font-bold text-white mt-0.5">800 ctns</div>
+              <div id="pcs-20gp" class="text-[10px] text-slate-400">32,000 pcs</div>
+            </div>
+            <div class="bg-slate-800/60 border border-slate-700/60 rounded-xl p-2">
+              <div class="text-[10px] text-slate-400">40' GP (~58 CBM)</div>
+              <div id="cap-40gp" class="text-sm font-mono font-bold text-white mt-0.5">1,657 ctns</div>
+              <div id="pcs-40gp" class="text-[10px] text-slate-400">66,280 pcs</div>
+            </div>
+            <div class="bg-slate-800/60 border border-slate-700/60 rounded-xl p-2">
+              <div class="text-[10px] text-slate-400">40' HQ (~68 CBM)</div>
+              <div id="cap-40hq" class="text-sm font-mono font-bold text-amber-400 mt-0.5">1,943 ctns</div>
+              <div id="pcs-40hq" class="text-[10px] text-slate-400">77,720 pcs</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALWAYS-VISIBLE STICKY LIVE KPI BAR (No Scrolling Needed!) -->
+      <div id="weight-compliance-card" class="bg-slate-900 border-2 border-emerald-500/40 rounded-2xl p-3 shadow-2xl space-y-2 transition-colors">
+        <!-- Row 1: Master Size & CBM -->
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2 gap-2">
           <div>
-            <div class="flex items-center gap-2 mb-0.5">
-              <span id="master-spec-title" class="text-[10px] font-bold uppercase text-emerald-400">7-Ply Master Carton</span>
-              <button id="copy-master-cells-btn" type="button" class="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold cursor-pointer">
-                📋 Copy 3 Cells
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">7-Ply Master Carton</span>
+              <button id="copy-master-cells-btn" type="button" title="Copy Master L (Max), W (Min), H (Fixed) for 3 Excel cells" class="px-1.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/40 text-[9px] font-bold text-emerald-300 transition flex items-center gap-1">
+                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Copy 3 Cells</span>
               </button>
             </div>
-            <div id="master-dims-display" class="text-base font-black text-white tracking-wide">40.0 × 53.0 × 39.0 cm</div>
-            <div id="master-rate-display" class="text-[11px] text-slate-400 mt-0.5">Master Rate: <strong class="text-emerald-400">₹115.95</strong></div>
+            <div id="master-dim-cm" class="text-sm sm:text-base font-mono font-extrabold text-white mt-0.5">27.0 &times; 27.0 &times; 48.0 cm</div>
           </div>
           <div class="text-right">
-            <div class="text-[10px] text-slate-400 uppercase font-semibold">CBM / Carton</div>
-            <div id="cbm-display" class="text-lg font-black text-sky-400">0.0827</div>
-            <div id="weight-status-badge" class="mt-0.5 inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-              Net 5.20 kg • PASS
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-sky-400">CBM / Carton</div>
+            <div id="master-cbm" class="text-sm sm:text-base font-mono font-extrabold text-sky-300 mt-0.5">0.0350</div>
+          </div>
+        </div>
+
+        <!-- Row 2: NET WEIGHT vs 10.500 kg Limit -->
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] text-slate-400">Net Item Weight (<span id="summary-qty-text">40 In / 40 Pc</span>)</div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="net-weight-val" class="text-lg font-mono font-extrabold text-white">8.800 kg</span>
+              <span id="weight-margin-text" class="text-[11px] font-mono text-emerald-300">1.700 kg margin</span>
+            </div>
+          </div>
+          <span id="weight-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">PASS &le; 10.500 KG</span>
+        </div>
+
+        <!-- Over Net Weight Smart Auto-Fix Alert -->
+        <div id="overweight-alert-box" class="hidden bg-rose-950/80 border border-rose-500/50 rounded-xl p-2 flex items-center justify-between gap-2">
+          <div id="overweight-advice" class="text-[11px] text-rose-200 leading-tight">Max 47 pcs fit under 10.500 kg Net Weight.</div>
+          <button type="button" id="apply-safe-grid-btn" class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-[10px] transition">Apply Safe Qty</button>
+        </div>
+
+        <!-- Row 3: Total Carton Cost per Master & per Piece (Inner + Master Only) -->
+        <div class="flex items-center justify-between pt-1.5 border-t border-slate-800 text-xs">
+          <div>
+            <span class="text-slate-400">Cartons / Master:</span>
+            <span id="total-pkg-cost-master" class="font-mono font-bold text-amber-300 ml-1">&#8377;321.68</span>
+          </div>
+          <div>
+            <span class="text-slate-400">Carton / Pc:</span>
+            <span id="total-pkg-cost-pc" class="font-mono font-extrabold text-emerald-300 ml-1">&#8377;8.04 / pc</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT PANEL: INTERACTIVE 3D PACKING VIEWPORT -->
+    <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-3">
+      <div class="relative flex-1 min-h-[430px] lg:min-h-[600px] bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+
+        <!-- Top 3D Toolbar -->
+        <div class="p-3 border-b border-slate-800/90 bg-slate-900/90 flex flex-wrap items-center justify-between gap-2 z-10">
+          <!-- View Mode Switcher -->
+          <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+            <button id="view-inner-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
+              Step 1: 5-Ply Inner &amp; Item
+            </button>
+            <button id="view-master-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-500 text-slate-950 shadow">
+              Step 2: 7-Ply Master &amp; Inners
+            </button>
+          </div>
+
+          <!-- Interactive 3D Sliders -->
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <div class="flex items-center gap-1.5 bg-slate-950/90 px-2.5 py-1 rounded-xl border border-slate-800">
+              <span class="text-slate-400 font-medium">Explode</span>
+              <input type="range" id="explode-slider" min="0" max="100" value="0" class="w-16 sm:w-20 accent-amber-500 cursor-pointer">
+              <span id="explode-val" class="font-mono text-[11px] text-amber-400 w-7">0%</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 bg-slate-950/90 px-2.5 py-1 rounded-xl border border-slate-800">
+              <span class="text-slate-400 font-medium">X-Ray</span>
+              <input type="range" id="opacity-slider" min="10" max="90" value="32" class="w-16 sm:w-20 accent-sky-500 cursor-pointer">
+              <span id="opacity-val" class="font-mono text-[11px] text-sky-400 w-7">32%</span>
+            </div>
+
+            <label class="inline-flex items-center gap-1.5 cursor-pointer bg-slate-950/90 px-2.5 py-1 rounded-xl border border-slate-800">
+              <input type="checkbox" id="autorotate-toggle" class="accent-emerald-500 rounded">
+              <span class="text-slate-300 font-medium">Spin</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Three.js Canvas Container -->
+        <div id="canvas-container" class="relative flex-1 w-full h-full cursor-grab active:cursor-grabbing">
+          <div id="3d-hud-badge" class="absolute top-3 left-3 pointer-events-none glass-panel rounded-xl px-3 py-2 text-xs space-y-1">
+            <div id="hud-mode-title" class="font-bold text-amber-400">7-Ply Master Carton Assembly</div>
+            <div id="hud-dimensions" class="font-mono text-[11px] text-slate-200">27.0 &times; 27.0 &times; 48.0 cm &bull; Net 8.800 kg</div>
+            <div id="hud-legend" class="flex flex-wrap items-center gap-3 pt-1 text-[10px] text-slate-400">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block"></span> Item + 3mm Foam</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span> 5-Ply Inner (660g)</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> 7-Ply Master (960g)</span>
+            </div>
+          </div>
+
+          <!-- Unified 3x3 Excel Copy Button (Grid + Inner + Master) -->
+          <div class="absolute top-3 right-3 z-10 flex flex-col items-end gap-1">
+            <button id="copy-excel-block-btn" type="button" title="Copy Grid (single cell), 5-Ply Inner (3 cells) & 7-Ply Master (3 cells) as 3×3 Excel block" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span>Copy Grid + Inner + Master</span>
+            </button>
+          </div>
+
+          <div class="absolute bottom-3 right-3 flex items-center gap-1.5 z-10">
+            <button id="cam-iso-btn" type="button" class="glass-panel hover:bg-slate-800 text-slate-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg transition">3D Iso</button>
+            <button id="cam-front-btn" type="button" class="glass-panel hover:bg-slate-800 text-slate-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg transition">Front</button>
+            <button id="cam-top-btn" type="button" class="glass-panel hover:bg-slate-800 text-slate-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg transition">Top</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DEDICATED SETTINGS MODAL (Permanently Saved in localStorage - Zero Repetition) -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+        <div>
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span>Factory Export Packing Settings</span>
+          </h3>
+          <p class="text-[11px] text-slate-400">Saved permanently in your browser for all future sessions</p>
+        </div>
+        <button type="button" onclick="closeSettingsModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <!-- Section A: Net Weight Compliance & Rounding -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">1. Max Net Weight Limit &amp; Dimension Rounding</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-300 mb-1">Max Net Item Weight / Master (kg)</label>
+              <input type="number" id="set-max-net-wt" value="10.500" min="0.5" step="0.5" class="w-full bg-slate-900 border border-sky-500/40 rounded-lg px-2.5 py-1.5 font-mono font-bold text-sky-300 outline-none">
+              <span class="text-[10px] text-slate-400">Pass/Over badge checks Net Item Weight only</span>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-300 mb-1">Auto Dimension Rounding</label>
+              <div class="flex items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 cursor-pointer">
+                  <input type="checkbox" id="set-rounding-toggle" checked class="accent-amber-500">
+                  <span class="text-slate-200">Enable</span>
+                </label>
+                <select id="set-round-mode" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-amber-300 font-semibold outline-none">
+                  <option value="half">0.5 cm step</option>
+                  <option value="whole">1.0 cm step</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
-      </section>
 
-    </div>
-
-    <!-- Right 3D Interactive Canvas Panel -->
-    <div class="lg:col-span-7 xl:col-span-8 glass-card rounded-xl relative overflow-hidden min-h-[430px] flex flex-col">
-      <!-- Top Overlay Legend + Unified Copy All Button -->
-      <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
-        <div class="bg-slate-950/85 border border-slate-800 rounded-xl px-3 py-2 pointer-events-auto shadow-lg">
-          <div id="viewer-summary-line" class="text-xs font-bold text-white">
-            40.0 × 53.0 × 39.0 cm • Net 5.200 kg
+        <!-- Section B: 5-Ply Inner Box Specs (incl. 3mm EPE Foam Wrap) -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">2. 5-Ply Inner Box (incl. 3mm EPE Foam Wrap)</span>
+            <span class="text-[10px] text-slate-400">22 BF Export Spec</span>
           </div>
-          <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-slate-300">
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-blue-500 inline-block"></span> Item + 3mm Foam</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> 5-Ply Inner (660g)</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span> 7-Ply Master (960g)</span>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Side Wall (each cm)</label>
+              <input type="number" id="set-inner-side" value="1.0" min="0" step="0.25" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-amber-300 outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Top/Bot (each cm)</label>
+              <input type="number" id="set-inner-tb" value="1.25" min="0" step="0.25" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-amber-300 outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Board GSM</label>
+              <input type="number" id="set-inner-gsm" value="660" min="100" step="10" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Sheet Rate (&#8377;)</label>
+              <input type="number" id="set-inner-rate" value="90" min="0" step="1" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1.5 font-mono font-bold text-amber-300 outline-none">
+            </div>
           </div>
         </div>
 
-        <!-- Unified 3x3 Excel Block Copy Button in 3D Viewer Area -->
-        <div class="pointer-events-auto flex flex-col items-end gap-1">
-          <button id="copy-excel-block-btn" type="button"
-            class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow-xl flex items-center gap-1.5 transition cursor-pointer">
-            <span>📋 Copy Grid + Inner + Master</span>
+        <!-- Section C: 7-Ply Master Carton Specs -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">3. 7-Ply Master Carton Specs</span>
+            <span class="text-[10px] text-slate-400">24 BF Export Spec</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Side Wall (each cm)</label>
+              <input type="number" id="set-master-side" value="1.5" min="0" step="0.25" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-emerald-300 outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Top/Bot (each cm)</label>
+              <input type="number" id="set-master-tb" value="1.5" min="0" step="0.25" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-emerald-300 outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Board GSM</label>
+              <input type="number" id="set-master-gsm" value="960" min="100" step="10" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-white outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Sheet Rate (&#8377;)</label>
+              <input type="number" id="set-master-rate" value="110" min="0" step="1" class="w-full bg-slate-900 border border-emerald-500/40 rounded-lg px-2 py-1.5 font-mono font-bold text-emerald-300 outline-none">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-slate-800 bg-slate-900 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="restore-factory-settings-btn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 transition">
+          Restore Factory Defaults
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeSettingsModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 transition">Cancel</button>
+          <button type="button" id="save-settings-btn" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 transition">
+            Save Settings Permanently
           </button>
-          <span class="text-[10px] text-slate-400 bg-slate-950/80 px-2 py-0.5 rounded border border-slate-800">
-            3×3 Excel Paste: Grid ↵ Inner ↵ Master
-          </span>
         </div>
-      </div>
-
-      <!-- Three.js Canvas Mount -->
-      <div id="canvas-container" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing"></div>
-
-      <!-- Bottom Hint Bar -->
-      <div class="absolute bottom-2.5 left-3 right-3 z-10 flex items-center justify-between text-[11px] text-slate-400 pointer-events-none">
-        <span class="bg-slate-950/75 px-2.5 py-1 rounded-lg border border-slate-800/80">🖱️ Drag to Rotate • Scroll to Zoom • Right-click to Pan</span>
-        <span id="weight-warning-banner" class="hidden bg-rose-600 text-white font-bold px-3 py-1 rounded-lg shadow">
-          ⚠️ OVER 10.5 KG MAX NET WEIGHT LIMIT!
-        </span>
-      </div>
-    </div>
-
-  </main>
-
-  <!-- Settings Modal -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
-        <h3 class="text-base font-bold text-white">⚙️ Factory Packing & Sheet Rate Settings</h3>
-        <button id="close-settings-btn" type="button" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3 text-xs">
-        <div>
-          <label class="block text-slate-400 mb-1">5-Ply Side Allowance (cm)</label>
-          <input id="set-inner-side" type="number" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">5-Ply Top/Bottom Allow (cm)</label>
-          <input id="set-inner-tb" type="number" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
-        </div>
-
-        <div>
-          <label class="block text-slate-400 mb-1">5-Ply GSM</label>
-          <input id="set-inner-gsm" type="number" step="10" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">5-Ply Sheet Rate (₹)</label>
-          <input id="set-inner-rate" type="number" step="1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
-        </div>
-
-        <div>
-          <label class="block text-slate-400 mb-1">7-Ply Master Side Allow (cm)</label>
-          <input id="set-master-side" type="number" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">7-Ply Master T/B Allow (cm)</label>
-          <input id="set-master-tb" type="number" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
-        </div>
-
-        <div>
-          <label class="block text-slate-400 mb-1">7-Ply GSM</label>
-          <input id="set-master-gsm" type="number" step="10" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">7-Ply Sheet Rate (₹)</label>
-          <input id="set-master-rate" type="number" step="1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
-        </div>
-
-        <div class="col-span-2">
-          <label class="block text-slate-400 mb-1">Max Net Weight Compliance Limit (kg)</label>
-          <input id="set-max-wt" type="number" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white" />
-        </div>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 mt-5 pt-3 border-t border-slate-800">
-        <button id="restore-defaults-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 cursor-pointer">
-          Factory Defaults
-        </button>
-        <button id="save-settings-btn" type="button" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">
-          Save Settings
-        </button>
       </div>
     </div>
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-emerald-500 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl shadow-2xl">
-    Copied!
+  <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-emerald-500 text-slate-950 font-semibold text-xs px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toast-msg">Packing specification copied to clipboard!</span>
+    </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'moradabad_export_packing_settings_v1';
+    // =========================================================================
+    // 1. PERSISTENT FACTORY SETTINGS (localStorage) & CONSTANTS
+    // =========================================================================
+    const SETTINGS_STORAGE_KEY = 'export_packing_studio_settings_v1';
 
     const DEFAULT_SETTINGS = {
+      maxNetWeightLimit: 10.500,
+      useRounding: true,
+      roundMode: 'half',
       innerSideAllow: 1.0,
-      innerTbAllow: 1.0,
+      innerTbAllow: 1.25,
       innerGsm: 660,
       innerSheetRate: 90,
-      masterSideAllow: 3.0,
-      masterTbAllow: 3.0,
+      masterSideAllow: 1.5,
+      masterTbAllow: 1.5,
       masterGsm: 960,
-      masterSheetRate: 110,
-      maxNetWeight: 10.5
+      masterSheetRate: 110
     };
 
-    let factorySettings = loadSettings();
-    let quickInnerOverride = null; // Temporary radio override (1.5 or 2.0) without overwriting saved settings
+    function loadSavedSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_SETTINGS };
+        const parsed = JSON.parse(raw);
+        return { ...DEFAULT_SETTINGS, ...parsed };
+      } catch (e) {
+        return { ...DEFAULT_SETTINGS };
+      }
+    }
+
+    function persistSettings(settingsObj) {
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settingsObj));
+      } catch (e) {
+        // Ignore storage quota issues in restricted iframes
+      }
+    }
+
+    let factorySettings = loadSavedSettings();
+
+    const i18n = {
+      en: {
+        title: '3D Export Packing, Weight & Rate Studio',
+        subtitle: 'Item (3mm Foam) → 5-Ply Inner → 7-Ply Master, Net Weight & Cheapest Sheet Rate',
+        settingsBtn: 'Settings',
+        copyBtn: 'Copy Packing Spec',
+        resetBtn: 'Reset',
+        step1: 'Item Size & Qty / Inner',
+        step2: '5-Ply Inner Carton',
+        step3: 'Inner Grid in 7-Ply Master',
+        viewInner: 'Step 1: 5-Ply Inner & Item',
+        viewMaster: 'Step 2: 7-Ply Master & Inners',
+        rotStd: 'Standard (L×W)',
+        rotSwapped: 'Rotated 90° (W×L)',
+        hudInnerTitle: '5-Ply Inner Carton & Item (3mm Foam)',
+        hudMasterTitle: '7-Ply Master Carton Assembly',
+        toastCopied: 'Packing specification copied to clipboard!',
+        toastReset: 'Inputs reset (Saved Settings kept)!',
+        toastSaved: 'Settings saved permanently!'
+      },
+      hi: {
+        title: '3D Export Packing, Weight & Rate Studio',
+        subtitle: 'Item (3mm Foam) → 5-Ply Inner → 7-Ply Master, Net Weight aur Sabse Sasta Rate',
+        settingsBtn: 'Settings',
+        copyBtn: 'Spec Copy Karein',
+        resetBtn: 'Reset Karein',
+        step1: 'Item Size aur Qty / Inner',
+        step2: '5-Ply Inner Carton',
+        step3: '7-Ply Master Mein Inner Grid',
+        viewInner: 'Step 1: 5-Ply Inner & Item',
+        viewMaster: 'Step 2: 7-Ply Master & Inners',
+        rotStd: 'Seedha (L×W)',
+        rotSwapped: '90° Ghumaya (W×L)',
+        hudInnerTitle: '5-Ply Inner Carton aur Item (3mm Foam)',
+        hudMasterTitle: '7-Ply Master Carton Assembly',
+        toastCopied: 'Packing spec clipboard par copy ho gayi!',
+        toastReset: 'Inputs reset ho gaye (Saved Settings safe hain)!',
+        toastSaved: 'Settings permanently save ho gayi hain!'
+      }
+    };
 
     const state = {
-      itemL: 35,
-      itemW: 23,
-      itemH: 7,
-      itemWt: 0.65,
-      pcsPerInner: 1,
-      innerMode: 'auto', // 'auto' | 'manual'
-      innerL: 37,
-      innerW: 25,
-      innerH: 9,
-      innerRateInfo: { rate: 0, bestDims: [37, 25, 9] },
-      gridMode: 'auto', // 'auto' | 'manual'
-      innersPerMaster: 8,
-      gridL: 1,
-      gridW: 2,
-      gridH: 4,
+      lang: 'en',
+      sidebarTab: 1,
+      viewMode: 'master',
+      explode: 0,
+      opacity: 0.32,
+      autoRotate: false,
       rotateInner: false,
-      masterL: 40,
-      masterW: 53,
-      masterH: 39,
-      masterRateInfo: { rate: 0, bestDims: [53, 40, 39] }
+      innerSizeManual: false,
+      gridModeManual: false,
+      autoInnerQty: 40,
+      selectedAutoTripletKey: null,
+      topBalancedGrids: [],
+      itemL: 10, itemW: 10, itemH: 2, itemWt: 0.220, pcsPerInner: 1,
+      innerL: 12, innerW: 12, innerH: 4.5, innerPkgWt: 0.036,
+      countL: 2, countW: 2, countH: 10,
+      stackL: 24, stackW: 24, stackH: 45,
+      masterL: 27, masterW: 27, masterH: 48, masterPkgWt: 0.720,
+      totalInners: 40, totalPcs: 40,
+      totalNetWt: 8.800, totalInnerPkgWt: 1.440, grossWeight: 10.960,
+      isOverweight: false, cbm: 0.0350,
+      innerRateInfo: { bestRate: 6.59, stdRate: 7.45, bestDims: [12, 4.5, 12], saving: 0.86 },
+      masterRateInfo: { bestRate: 58.08, stdRate: 64.90, bestDims: [48, 27, 27], saving: 6.82 }
     };
-
-    function loadSettings() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
-      } catch (e) {}
-      return { ...DEFAULT_SETTINGS };
-    }
-
-    function saveSettings() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(factorySettings));
-      } catch (e) {}
-    }
 
     function showToast(msg) {
       const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2300);
     }
 
-    function fmtNum(n) {
-      return Number.isInteger(n) ? String(n) : Number(n.toFixed(1)).toString();
-    }
-
-    // RSC Box Sheet Rate Formula: (((D + E + 2) * 2) * (E + F + 1) * SheetRate) / 2400
-    function calcBoxCost(d, e, f, sheetRate) {
-      const sheetLen = (d + e + 2) * 2;
-      const sheetWid = (e + f + 1);
-      return (sheetLen * sheetWid * sheetRate) / 2400;
-    }
-
-    // 5-Ply Inner Cheapest Cut Orientation (permutes L, W, H for lowest sheet cost)
-    function getCheapestInnerOrientation(l, w, h, sheetRate) {
-      const perms = [
-        [l, w, h],
-        [l, h, w],
-        [w, l, h],
-        [w, h, l],
-        [h, l, w],
-        [h, w, l]
-      ];
-      let best = perms[0];
-      let minCost = Infinity;
-      for (const p of perms) {
-        const c = calcBoxCost(p[0], p[1], p[2], sheetRate);
-        if (c < minCost) {
-          minCost = c;
-          best = p;
-        }
-      }
-      return { rate: minCost, bestDims: best };
-    }
-
-    // 7-Ply Master Rate (Height fixed in 3rd position; Max(L,W) first, Min(L,W) second)
-    function getMasterOrientationAndCost(l, w, h, sheetRate) {
-      const d = Math.max(l, w);
-      const e = Math.min(l, w);
-      const f = h;
-      return {
-        rate: calcBoxCost(d, e, f, sheetRate),
-        bestDims: [d, e, f]
-      };
-    }
-
-    // Generate balanced 3D factorizations (a * b * c = n)
-    function getBalancedFactorizations(n) {
-      const total = Math.max(1, Math.round(n));
-      const combos = [];
-      for (let a = 1; a <= total; a++) {
-        if (total % a !== 0) continue;
-        const rem = total / a;
-        for (let b = 1; b <= rem; b++) {
-          if (rem % b !== 0) continue;
-          const c = rem / b;
-          combos.push([a, b, c]);
-        }
-      }
-      // Sort by cubic balance (closest to cube root)
-      const target = Math.cbrt(total);
-      combos.sort((p, q) => {
-        const scoreP = Math.abs(p[0] - target) + Math.abs(p[1] - target) + Math.abs(p[2] - target);
-        const scoreQ = Math.abs(q[0] - target) + Math.abs(q[1] - target) + Math.abs(q[2] - target);
-        return scoreP - scoreQ;
-      });
-      return combos.slice(0, 6);
-    }
-
-    function recalculateAll() {
-      // Read inputs
-      state.itemL = Math.max(0.1, parseFloat(document.getElementById('item-l').value) || 0.1);
-      state.itemW = Math.max(0.1, parseFloat(document.getElementById('item-w').value) || 0.1);
-      state.itemH = Math.max(0.1, parseFloat(document.getElementById('item-h').value) || 0.1);
-      state.itemWt = Math.max(0, parseFloat(document.getElementById('item-wt').value) || 0);
-      state.pcsPerInner = Math.max(1, parseInt(document.getElementById('pcs-per-inner').value, 10) || 1);
-
-      const activeSideAllow = quickInnerOverride !== null ? quickInnerOverride : factorySettings.innerSideAllow;
-      const activeTbAllow = quickInnerOverride !== null ? quickInnerOverride : factorySettings.innerTbAllow;
-
-      // Update labels from settings
-      document.getElementById('header-spec-badge').textContent =
-        `3mm Foam • 5P ${factorySettings.innerGsm}g • 7P ${factorySettings.masterGsm}g • Max Net ${factorySettings.maxNetWeight}kg`;
-      document.getElementById('inner-allow-label').textContent =
-        `Side +${activeSideAllow}cm • T/B +${activeTbAllow}cm (incl. 3mm foam)`;
-      document.getElementById('inner-spec-title').textContent =
-        `5-Ply Inner Size (${factorySettings.innerGsm} GSM, 22 BF)`;
-
-      // Step 2: 5-Ply Inner Calculation
-      if (state.innerMode === 'auto') {
-        state.innerL = +(state.itemL + activeSideAllow * 2).toFixed(2);
-        state.innerW = +(state.itemW + activeSideAllow * 2).toFixed(2);
-        state.innerH = +((state.itemH * state.pcsPerInner) + activeTbAllow * 2).toFixed(2);
-        document.getElementById('man-inner-l').value = state.innerL;
-        document.getElementById('man-inner-w').value = state.innerW;
-        document.getElementById('man-inner-h').value = state.innerH;
-      } else {
-        state.innerL = Math.max(0.1, parseFloat(document.getElementById('man-inner-l').value) || 0.1);
-        state.innerW = Math.max(0.1, parseFloat(document.getElementById('man-inner-w').value) || 0.1);
-        state.innerH = Math.max(0.1, parseFloat(document.getElementById('man-inner-h').value) || 0.1);
-      }
-
-      state.innerRateInfo = getCheapestInnerOrientation(
-        state.innerL,
-        state.innerW,
-        state.innerH,
-        factorySettings.innerSheetRate
-      );
-
-      document.getElementById('inner-dims-display').textContent =
-        `${state.innerL.toFixed(1)} × ${state.innerW.toFixed(1)} × ${state.innerH.toFixed(1)} cm`;
-      document.getElementById('inner-rate-display').textContent =
-        `₹${state.innerRateInfo.rate.toFixed(2)}`;
-
-      // Step 3: Grid Options & Master Calculation
-      const effInnerL = state.rotateInner ? state.innerW : state.innerL;
-      const effInnerW = state.rotateInner ? state.innerL : state.innerW;
-      const effInnerH = state.innerH;
-
-      const optionsContainer = document.getElementById('grid-options-container');
-      optionsContainer.innerHTML = '';
-
-      if (state.gridMode === 'auto') {
-        state.innersPerMaster = Math.max(1, parseInt(document.getElementById('inners-per-master').value, 10) || 1);
-        const factorizations = getBalancedFactorizations(state.innersPerMaster);
-
-        // Compute master size & cost for each option
-        const evaluated = factorizations.map(([gl, gw, gh]) => {
-          const mL = +(effInnerL * gl + factorySettings.masterSideAllow).toFixed(2);
-          const mW = +(effInnerW * gw + factorySettings.masterSideAllow).toFixed(2);
-          const mH = +(effInnerH * gh + factorySettings.masterTbAllow).toFixed(2);
-          const info = getMasterOrientationAndCost(mL, mW, mH, factorySettings.masterSheetRate);
-          return { gl, gw, gh, mL, mW, mH, rate: info.rate };
-        });
-
-        // Sort evaluated by lowest sheet cost first
-        evaluated.sort((a, b) => a.rate - b.rate);
-
-        // Check if current grid matches one of evaluated; otherwise pick cheapest
-        const match = evaluated.find(e => e.gl === state.gridL && e.gw === state.gridW && e.gh === state.gridH) || evaluated[0];
-        state.gridL = match.gl;
-        state.gridW = match.gw;
-        state.gridH = match.gh;
-
-        evaluated.forEach(opt => {
-          const isSelected = opt.gl === state.gridL && opt.gw === state.gridW && opt.gh === state.gridH;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = `grid-pill px-2 py-1 rounded-lg border text-[10px] font-semibold cursor-pointer ${
-            isSelected ? 'active border-emerald-500 bg-emerald-500/20 text-emerald-300' : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
-          }`;
-          btn.textContent = `${opt.gl}×${opt.gw}×${opt.gh} (${opt.mL.toFixed(0)}×${opt.mW.toFixed(0)}×${opt.mH.toFixed(0)} | ₹${opt.rate.toFixed(2)})`;
-          btn.addEventListener('click', () => {
-            state.gridL = opt.gl;
-            state.gridW = opt.gw;
-            state.gridH = opt.gh;
-            recalculateAll();
-          });
-          optionsContainer.appendChild(btn);
-        });
-      } else {
-        state.gridL = Math.max(1, parseInt(document.getElementById('man-grid-l').value, 10) || 1);
-        state.gridW = Math.max(1, parseInt(document.getElementById('man-grid-w').value, 10) || 1);
-        state.gridH = Math.max(1, parseInt(document.getElementById('man-grid-h').value, 10) || 1);
-        state.innersPerMaster = state.gridL * state.gridW * state.gridH;
-        optionsContainer.innerHTML = `<span class="text-[10px] text-slate-400">Manual grid active (${state.innersPerMaster} inners)</span>`;
-      }
-
-      document.getElementById('active-grid-display').textContent = `${state.gridL} × ${state.gridW} × ${state.gridH}`;
-      const totalPcs = state.innersPerMaster * state.pcsPerInner;
-      document.getElementById('total-pcs-badge').textContent = `${state.innersPerMaster} Inners (${totalPcs} Pcs)`;
-
-      // Compute final 7-Ply Master Dimensions
-      state.masterL = +(effInnerL * state.gridL + factorySettings.masterSideAllow).toFixed(2);
-      state.masterW = +(effInnerW * state.gridW + factorySettings.masterSideAllow).toFixed(2);
-      state.masterH = +(effInnerH * state.gridH + factorySettings.masterTbAllow).toFixed(2);
-
-      state.masterRateInfo = getMasterOrientationAndCost(
-        state.masterL,
-        state.masterW,
-        state.masterH,
-        factorySettings.masterSheetRate
-      );
-
-      document.getElementById('master-dims-display').textContent =
-        `${state.masterL.toFixed(1)} × ${state.masterW.toFixed(1)} × ${state.masterH.toFixed(1)} cm`;
-      document.getElementById('master-rate-display').innerHTML =
-        `Master Rate: <strong class="text-emerald-400">₹${state.masterRateInfo.rate.toFixed(2)}</strong>`;
-
-      // CBM & Net Weight Compliance Check
-      const cbm = (state.masterL * state.masterW * state.masterH) / 1000000;
-      const totalNetWt = totalPcs * state.itemWt;
-      const isOverWeight = totalNetWt > factorySettings.maxNetWeight;
-
-      document.getElementById('cbm-display').textContent = cbm.toFixed(4);
-      document.getElementById('viewer-summary-line').textContent =
-        `${state.masterL.toFixed(1)} × ${state.masterW.toFixed(1)} × ${state.masterH.toFixed(1)} cm • Net ${totalNetWt.toFixed(3)} kg`;
-
-      const wtBadge = document.getElementById('weight-status-badge');
-      const wtWarn = document.getElementById('weight-warning-banner');
-      if (isOverWeight) {
-        wtBadge.className = 'mt-0.5 inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/50';
-        wtBadge.textContent = `Net ${totalNetWt.toFixed(2)} kg • OVER ${factorySettings.maxNetWeight}kg`;
-        wtWarn.classList.remove('hidden');
-      } else {
-        wtBadge.className = 'mt-0.5 inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-        wtBadge.textContent = `Net ${totalNetWt.toFixed(2)} kg • PASS`;
-        wtWarn.classList.add('hidden');
-      }
-
-      update3DScene();
-    }
-
-    // Helper: Get synchronized copy values (Grid + Inner + Master)
-    function getSynchronizedCopyData() {
-      const innerBest = state.innerRateInfo.bestDims; // Cheapest cut orientation [L, W, H]
-      let mL = state.masterL;
-      let mW = state.masterW;
-      const mH = state.masterH;
-      let gL = state.gridL;
-      let gW = state.gridW;
-      const gH = state.gridH;
-
-      // Master Rule: Height fixed in 3rd cell; Max(L,W) first, Min(L,W) second
-      if (mW > mL) {
-        [mL, mW] = [mW, mL];
-        // Synchronize Grid L and W to match Master orientation swap
-        [gL, gW] = [gW, gL];
-      }
-
-      return {
-        gridStr: `${gL} x ${gW} x ${gH}`,
-        innerCells: [fmtNum(innerBest[0]), fmtNum(innerBest[1]), fmtNum(innerBest[2])],
-        masterCells: [fmtNum(mL), fmtNum(mW), fmtNum(mH)]
-      };
-    }
-
-    async function copyToClipboard(text, message) {
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast(message);
-      } catch (err) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast(message);
-      }
-    }
-
-    // Smart Excel Paste in Item L / W / H inputs
-    document.querySelectorAll('.smart-paste-input').forEach(inp => {
-      inp.addEventListener('paste', (e) => {
-        const pasted = (e.clipboardData || window.clipboardData).getData('text');
-        const nums = pasted.match(/[\d.]+/g);
-        if (nums && nums.length >= 3) {
-          e.preventDefault();
-          document.getElementById('item-l').value = nums[0];
-          document.getElementById('item-w').value = nums[1];
-          document.getElementById('item-h').value = nums[2];
-          recalculateAll();
-          showToast(`Pasted Item Size: ${nums[0]} × ${nums[1]} × ${nums[2]}`);
-        }
-      });
-    });
-
-    // Live recalculation listeners
-    ['item-l', 'item-w', 'item-h', 'item-wt', 'pcs-per-inner', 'man-inner-l', 'man-inner-w', 'man-inner-h', 'inners-per-master', 'man-grid-l', 'man-grid-w', 'man-grid-h']
-      .forEach(id => {
-        document.getElementById(id).addEventListener('input', recalculateAll);
-      });
-
-    // Quick Radio Buttons (1.5 cm vs 2 cm)
-    document.querySelectorAll('input[name="quick-inner-allow"]').forEach(radio => {
-      radio.addEventListener('change', (e) => {
-        quickInnerOverride = parseFloat(e.target.value);
-        state.innerMode = 'auto';
-        document.getElementById('manual-inner-box').classList.add('hidden');
-        document.getElementById('manual-inner-box').classList.remove('grid');
-        document.getElementById('inner-mode-auto').className = 'px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer';
-        document.getElementById('inner-mode-manual').className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold text-[10px] cursor-pointer';
-        recalculateAll();
-        showToast(`Applied +${quickInnerOverride} cm Inner Wall Allowance`);
-      });
-    });
-
-    // Inner Auto/Manual toggle
-    document.getElementById('inner-mode-auto').addEventListener('click', () => {
-      state.innerMode = 'auto';
-      document.getElementById('manual-inner-box').classList.add('hidden');
-      document.getElementById('manual-inner-box').classList.remove('grid');
-      document.getElementById('inner-mode-auto').className = 'px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer';
-      document.getElementById('inner-mode-manual').className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold text-[10px] cursor-pointer';
-      recalculateAll();
-    });
-
-    document.getElementById('inner-mode-manual').addEventListener('click', () => {
-      state.innerMode = 'manual';
-      document.getElementById('manual-inner-box').classList.remove('hidden');
-      document.getElementById('manual-inner-box').classList.add('grid');
-      document.getElementById('inner-mode-manual').className = 'px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer';
-      document.getElementById('inner-mode-auto').className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold text-[10px] cursor-pointer';
-      recalculateAll();
-    });
-
-    // Grid Auto/Manual toggle
-    document.getElementById('grid-mode-auto').addEventListener('click', () => {
-      state.gridMode = 'auto';
-      document.getElementById('auto-qty-box').classList.remove('hidden');
-      document.getElementById('manual-grid-box').classList.add('hidden');
-      document.getElementById('manual-grid-box').classList.remove('grid');
-      document.getElementById('grid-mode-auto').className = 'px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold text-[10px] cursor-pointer';
-      document.getElementById('grid-mode-manual').className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold text-[10px] cursor-pointer';
-      recalculateAll();
-    });
-
-    document.getElementById('grid-mode-manual').addEventListener('click', () => {
-      state.gridMode = 'manual';
-      document.getElementById('auto-qty-box').classList.add('hidden');
-      document.getElementById('manual-grid-box').classList.remove('hidden');
-      document.getElementById('manual-grid-box').classList.add('grid');
-      document.getElementById('grid-mode-manual').className = 'px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold text-[10px] cursor-pointer';
-      document.getElementById('grid-mode-auto').className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold text-[10px] cursor-pointer';
-      recalculateAll();
-    });
-
-    // Rotate Inner 90 deg
-    document.getElementById('rotate-inner-btn').addEventListener('click', () => {
-      state.rotateInner = !state.rotateInner;
-      document.getElementById('rotation-status-label').textContent = state.rotateInner ? 'Rotated 90° (W×L)' : 'Standard (L×W)';
-      recalculateAll();
-    });
-
-    // Copy Buttons
-    document.getElementById('copy-inner-cells-btn').addEventListener('click', () => {
-      const { innerCells } = getSynchronizedCopyData();
-      copyToClipboard(innerCells.join('\t'), `Copied 5-Ply Inner (3 Cells): ${innerCells.join(' | ')}`);
-    });
-
-    document.getElementById('copy-master-cells-btn').addEventListener('click', () => {
-      const { masterCells } = getSynchronizedCopyData();
-      copyToClipboard(masterCells.join('\t'), `Copied 7-Ply Master (3 Cells): ${masterCells.join(' | ')}`);
-    });
-
-    document.getElementById('copy-grid-cells-btn').addEventListener('click', () => {
-      const { gridStr } = getSynchronizedCopyData();
-      copyToClipboard(gridStr, `Copied Grid (Single Cell): ${gridStr}`);
-    });
-
-    // Unified 3x3 Excel Block Copy Button in 3D Viewer
-    document.getElementById('copy-excel-block-btn').addEventListener('click', () => {
-      const { gridStr, innerCells, masterCells } = getSynchronizedCopyData();
-      const block = `${gridStr}\n${innerCells.join('\t')}\n${masterCells.join('\t')}`;
-      copyToClipboard(block, 'Copied 3×3 Excel Block (Grid + Inner + Master)!');
-    });
-
-    // Copy Full Packing Spec Summary
-    document.getElementById('copy-spec-btn').addEventListener('click', () => {
-      const { gridStr, innerCells, masterCells } = getSynchronizedCopyData();
-      const totalPcs = state.innersPerMaster * state.pcsPerInner;
-      const totalNetWt = (totalPcs * state.itemWt).toFixed(2);
-      const cbm = ((state.masterL * state.masterW * state.masterH) / 1000000).toFixed(4);
-      const spec = [
-        `Item Size: ${state.itemL} × ${state.itemW} × ${state.itemH} cm (3mm Foam)`,
-        `5-Ply Inner (${factorySettings.innerGsm} GSM): ${innerCells.join(' × ')} cm | ${state.pcsPerInner} pc/inner | ₹${state.innerRateInfo.rate.toFixed(2)}`,
-        `Grid: ${gridStr} (${state.innersPerMaster} Inners = ${totalPcs} Pcs)`,
-        `7-Ply Master (${factorySettings.masterGsm} GSM): ${masterCells.join(' × ')} cm | CBM: ${cbm} | Net Wt: ${totalNetWt} kg | ₹${state.masterRateInfo.rate.toFixed(2)}`
-      ].join('\n');
-      copyToClipboard(spec, 'Copied Complete Packing Specification!');
-    });
-
-    // Reset Button (Restores saved localStorage settings & unchecks quick radios)
-    document.getElementById('reset-all-btn').addEventListener('click', () => {
-      quickInnerOverride = null;
-      document.querySelectorAll('input[name="quick-inner-allow"]').forEach(r => r.checked = false);
-      factorySettings = loadSettings();
-      state.rotateInner = false;
-      document.getElementById('rotation-status-label').textContent = 'Standard (L×W)';
-      recalculateAll();
-      showToast('Reset to Saved Settings');
-    });
-
-    // Settings Modal Handlers
-    const settingsModal = document.getElementById('settings-modal');
-    document.getElementById('open-settings-btn').addEventListener('click', () => {
+    function openSettingsModal() {
+      document.getElementById('set-max-net-wt').value = fmtKg(factorySettings.maxNetWeightLimit);
+      document.getElementById('set-rounding-toggle').checked = factorySettings.useRounding;
+      document.getElementById('set-round-mode').value = factorySettings.roundMode;
       document.getElementById('set-inner-side').value = factorySettings.innerSideAllow;
       document.getElementById('set-inner-tb').value = factorySettings.innerTbAllow;
       document.getElementById('set-inner-gsm').value = factorySettings.innerGsm;
@@ -827,163 +748,1005 @@
       document.getElementById('set-master-tb').value = factorySettings.masterTbAllow;
       document.getElementById('set-master-gsm').value = factorySettings.masterGsm;
       document.getElementById('set-master-rate').value = factorySettings.masterSheetRate;
-      document.getElementById('set-max-wt').value = factorySettings.maxNetWeight;
-      settingsModal.classList.remove('hidden');
-    });
 
-    document.getElementById('close-settings-btn').addEventListener('click', () => {
-      settingsModal.classList.add('hidden');
-    });
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
 
-    document.getElementById('restore-defaults-btn').addEventListener('click', () => {
-      factorySettings = { ...DEFAULT_SETTINGS };
-      saveSettings();
-      quickInnerOverride = null;
-      document.querySelectorAll('input[name="quick-inner-allow"]').forEach(r => r.checked = false);
-      settingsModal.classList.add('hidden');
-      recalculateAll();
-      showToast('Restored Factory Default Settings');
-    });
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
 
-    document.getElementById('save-settings-btn').addEventListener('click', () => {
-      factorySettings.innerSideAllow = parseFloat(document.getElementById('set-inner-side').value) || 1.0;
-      factorySettings.innerTbAllow = parseFloat(document.getElementById('set-inner-tb').value) || 1.0;
-      factorySettings.innerGsm = parseInt(document.getElementById('set-inner-gsm').value, 10) || 660;
-      factorySettings.innerSheetRate = parseFloat(document.getElementById('set-inner-rate').value) || 90;
-      factorySettings.masterSideAllow = parseFloat(document.getElementById('set-master-side').value) || 3.0;
-      factorySettings.masterTbAllow = parseFloat(document.getElementById('set-master-tb').value) || 3.0;
-      factorySettings.masterGsm = parseInt(document.getElementById('set-master-gsm').value, 10) || 960;
-      factorySettings.masterSheetRate = parseFloat(document.getElementById('set-master-rate').value) || 110;
-      factorySettings.maxNetWeight = parseFloat(document.getElementById('set-max-wt').value) || 10.5;
-      saveSettings();
-      quickInnerOverride = null;
-      document.querySelectorAll('input[name="quick-inner-allow"]').forEach(r => r.checked = false);
-      settingsModal.classList.add('hidden');
-      recalculateAll();
-      showToast('Saved Factory Settings!');
-    });
+    // =========================================================================
+    // 2. CORE HELPER & CALCULATION FUNCTIONS
+    // =========================================================================
+    function roundCm(val, useRounding, mode) {
+      if (!useRounding) return Math.round(val * 100) / 100;
+      if (mode === 'whole') return Math.ceil(val - 1e-9);
+      return Math.ceil((val - 1e-9) * 2) / 2;
+    }
 
-    // ================= THREE.JS 3D VIEWER =================
+    function fmtCm(val) {
+      const n = Number(val) || 0;
+      return n.toFixed(1);
+    }
+
+    function fmtKg(val) {
+      return (Number(val) || 0).toFixed(3);
+    }
+
+    function fmtInr(val) {
+      return (Number(val) || 0).toFixed(2);
+    }
+
+    function cmToInch(cm) {
+      return ((Number(cm) || 0) / 2.54).toFixed(1);
+    }
+
+    // 5-Ply Board Weight from configurable GSM (default 660 GSM = 0.660 kg/m²)
+    function estimate5PlyInnerWeight(l, w, h) {
+      const sheetLenM = ((l + w + 2) * 2) / 100;
+      const sheetWidM = (w + h + 1) / 100;
+      const gsmKg = (factorySettings.innerGsm || 660) / 1000;
+      return Math.round((sheetLenM * sheetWidM * gsmKg) * 1000) / 1000;
+    }
+
+    // 7-Ply Board Weight from configurable GSM (default 960 GSM = 0.960 kg/m²)
+    function estimate7PlyMasterWeight(l, w, h) {
+      const sheetLenM = ((l + w + 2) * 2) / 100;
+      const sheetWidM = (w + h + 1) / 100;
+      const gsmKg = (factorySettings.masterGsm || 960) / 1000;
+      return Math.round((sheetLenM * sheetWidM * gsmKg) * 1000) / 1000;
+    }
+
+    // Exact factory formula: ROUND((((D_in + E_in + 2)*2) * (E_in + F_in + 1) * Rate) / 2400, 2) where inch = cm / 2.5
+    function calcOrientationRate(dCm, eCm, fCm, sheetRate) {
+      const dIn = dCm / 2.5;
+      const eIn = eCm / 2.5;
+      const fIn = fCm / 2.5;
+      const raw = (((dIn + eIn + 2) * 2) * (eIn + fIn + 1) * sheetRate) / 2400;
+      return Math.round((raw + Number.EPSILON) * 100) / 100;
+    }
+
+    function findCheapestBoxRate(l, w, h, sheetRate) {
+      const stdRate = calcOrientationRate(l, w, h, sheetRate);
+      const perms = [
+        [l, w, h], [l, h, w],
+        [w, l, h], [w, h, l],
+        [h, l, w], [h, w, l]
+      ];
+      let bestRate = Infinity;
+      let bestDims = [l, w, h];
+
+      perms.forEach(([d, e, f]) => {
+        const r = calcOrientationRate(d, e, f, sheetRate);
+        if (r < bestRate - 1e-6 || (Math.abs(r - bestRate) <= 1e-6 && d >= bestDims[0] && e <= bestDims[1])) {
+          bestRate = r;
+          bestDims = [d, e, f];
+        }
+      });
+
+      return {
+        bestRate: bestRate === Infinity ? 0 : bestRate,
+        stdRate,
+        bestDims,
+        saving: Math.max(0, Math.round((stdRate - bestRate) * 100) / 100)
+      };
+    }
+
+    function setSidebarTab(tabNum) {
+      state.sidebarTab = tabNum;
+      [1, 2].forEach(n => {
+        const btn = document.getElementById(`tab-btn-${n}`);
+        const panel = document.getElementById(`tab-panel-${n}`);
+        if (n === tabNum) {
+          btn.className = 'py-2 px-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shadow transition flex items-center justify-center gap-1.5';
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+        } else {
+          btn.className = 'py-2 px-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition flex items-center justify-center gap-1.5';
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+        }
+      });
+    }
+
+    function setInnerSizeMode(isManual) {
+      state.innerSizeManual = isManual;
+      const autoBtn = document.getElementById('inner-mode-auto');
+      const manBtn = document.getElementById('inner-mode-manual');
+      const autoAllow = document.getElementById('inner-auto-allowances');
+      const manInputs = document.getElementById('inner-manual-inputs');
+
+      if (isManual) {
+        manBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500 text-slate-950 transition';
+        autoBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-semibold text-slate-300 hover:text-white transition';
+        autoAllow.classList.add('hidden');
+        manInputs.classList.remove('hidden');
+      } else {
+        autoBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500 text-slate-950 transition';
+        manBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-semibold text-slate-300 hover:text-white transition';
+        autoAllow.classList.remove('hidden');
+        manInputs.classList.add('hidden');
+      }
+      recalculatePacking();
+    }
+
+    function calcCheapestCartonRate(l, w, h, rate) {
+      return findCheapestBoxRate(l, w, h, rate).bestRate;
+    }
+
+    // Finds all integer triplets (nL * nW * nH === totalQty) and ranks by balanced cubic shape + cheapest 7-ply rate
+    function findBestBalancedGrids(totalQty, innerL, innerW, innerH, masterRate) {
+      const qty = Math.max(1, Math.floor(totalQty) || 1);
+      const sideAllow = factorySettings.masterSideAllow;
+      const tbAllow = factorySettings.masterTbAllow;
+      const candidates = [];
+
+      for (let nL = 1; nL <= qty; nL++) {
+        if (qty % nL !== 0) continue;
+        const rem = qty / nL;
+        for (let nW = 1; nW <= rem; nW++) {
+          if (rem % nW !== 0) continue;
+          const nH = rem / nW;
+
+          const rawML = innerL * nL + sideAllow * 2;
+          const rawMW = innerW * nW + sideAllow * 2;
+          const rawMH = innerH * nH + tbAllow * 2;
+
+          const mL = (innerL === 0 && innerW === 0 && innerH === 0) ? 0 : roundCm(rawML, factorySettings.useRounding, factorySettings.roundMode);
+          const mW = (innerL === 0 && innerW === 0 && innerH === 0) ? 0 : roundCm(rawMW, factorySettings.useRounding, factorySettings.roundMode);
+          const mH = (innerL === 0 && innerW === 0 && innerH === 0) ? 0 : roundCm(rawMH, factorySettings.useRounding, factorySettings.roundMode);
+
+          const maxDim = Math.max(mL, mW, mH);
+          const minDim = Math.min(mL, mW, mH);
+          const aspectRatio = maxDim / Math.max(1, minDim);
+          const mean = Math.max(1, (mL + mW + mH) / 3);
+          const variancePenalty = (((mL - mean) ** 2) + ((mW - mean) ** 2) + ((mH - mean) ** 2)) / (mean * mean);
+
+          const footprintTie = mL >= mW ? 0 : 0.015;
+          const balanceScore = aspectRatio + (variancePenalty * 2.2) + footprintTie;
+          const cheapestRate = (mL === 0 && mW === 0 && mH === 0) ? 0 : calcCheapestCartonRate(mL, mW, mH, masterRate);
+
+          candidates.push({
+            key: `${nL}x${nW}x${nH}`,
+            nL,
+            nW,
+            nH,
+            mL,
+            mW,
+            mH,
+            aspectRatio,
+            variancePenalty,
+            balanceScore,
+            cheapestRate
+          });
+        }
+      }
+
+      candidates.sort((a, b) => {
+        if (Math.abs(a.balanceScore - b.balanceScore) > 0.04) {
+          return a.balanceScore - b.balanceScore;
+        }
+        return a.cheapestRate - b.cheapestRate;
+      });
+
+      return candidates;
+    }
+
+    function setGridMode(isManual) {
+      state.gridModeManual = isManual;
+      const autoBtn = document.getElementById('grid-mode-auto');
+      const manBtn = document.getElementById('grid-mode-manual');
+      const autoPanel = document.getElementById('grid-auto-panel');
+      const manPanel = document.getElementById('grid-manual-panel');
+
+      if (isManual) {
+        manBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500 text-slate-950 transition';
+        autoBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-semibold text-slate-300 hover:text-white transition';
+        autoPanel.classList.add('hidden');
+        manPanel.classList.remove('hidden');
+      } else {
+        autoBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500 text-slate-950 transition';
+        manBtn.className = 'px-2 py-0.5 rounded-md text-[10px] font-semibold text-slate-300 hover:text-white transition';
+        autoPanel.classList.remove('hidden');
+        manPanel.classList.add('hidden');
+      }
+      recalculatePacking();
+    }
+
+    // Finds max safe inner grid under maxNetWeightLimit (NET ITEM WEIGHT ONLY, default 10.500 kg)
+    function computeSafeNetRecommendation() {
+      const netPerInner = state.itemWt * state.pcsPerInner;
+      const maxSafeInners = netPerInner > 0
+        ? Math.max(1, Math.floor((factorySettings.maxNetWeightLimit + 1e-9) / netPerInner))
+        : state.totalInners;
+
+      let best = { nL: 1, nW: 1, nH: 1, count: 1 };
+      if (!state.gridModeManual) {
+        const effInnerL = state.rotateInner ? state.innerW : state.innerL;
+        const effInnerW = state.rotateInner ? state.innerL : state.innerW;
+        const ranked = findBestBalancedGrids(maxSafeInners, effInnerL, effInnerW, state.innerH, factorySettings.masterSheetRate);
+        if (ranked[0]) {
+          best = { nL: ranked[0].nL, nW: ranked[0].nW, nH: ranked[0].nH, count: maxSafeInners };
+        }
+      } else {
+        for (let l = 1; l <= Math.min(state.countL, maxSafeInners); l++) {
+          for (let w = 1; w <= Math.min(state.countW, maxSafeInners); w++) {
+            for (let h = 1; h <= Math.min(state.countH, maxSafeInners); h++) {
+              const c = l * w * h;
+              if (c <= maxSafeInners && c > best.count) {
+                best = { nL: l, nW: w, nH: h, count: c };
+              }
+            }
+          }
+        }
+        if (best.count === 1 && maxSafeInners > 1) {
+          best = { nL: 1, nW: 1, nH: maxSafeInners, count: maxSafeInners };
+        }
+      }
+      return { maxSafeInners, best };
+    }
+
+    function recalculatePacking() {
+      // Step 1 Inputs
+      const rawItemL = parseFloat(document.getElementById('item-l').value);
+      const rawItemW = parseFloat(document.getElementById('item-w').value);
+      const rawItemH = parseFloat(document.getElementById('item-h').value);
+      state.itemL = Math.max(0, isNaN(rawItemL) ? 0 : rawItemL);
+      state.itemW = Math.max(0, isNaN(rawItemW) ? 0 : rawItemW);
+      state.itemH = Math.max(0, isNaN(rawItemH) ? 0 : rawItemH);
+      state.itemWt = Math.max(0, parseFloat(document.getElementById('item-wt').value) || 0);
+      state.pcsPerInner = Math.max(1, parseInt(document.getElementById('pcs-per-inner').value) || 1);
+
+      // Step 2: 5-Ply Inner (uses factorySettings; multiple pcs/inner stack along height)
+      if (!state.innerSizeManual) {
+        if (state.itemL === 0 && state.itemW === 0 && state.itemH === 0) {
+          state.innerL = 0;
+          state.innerW = 0;
+          state.innerH = 0;
+        } else {
+          const stackedItemH = state.itemH * state.pcsPerInner;
+          state.innerL = roundCm(state.itemL + factorySettings.innerSideAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
+          state.innerW = roundCm(state.itemW + factorySettings.innerSideAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
+          state.innerH = roundCm(stackedItemH + factorySettings.innerTbAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
+        }
+        document.getElementById('manual-inner-l').value = fmtCm(state.innerL);
+        document.getElementById('manual-inner-w').value = fmtCm(state.innerW);
+        document.getElementById('manual-inner-h').value = fmtCm(state.innerH);
+        document.getElementById('inner-fit-warning').classList.add('hidden');
+      } else {
+        const rawManL = parseFloat(document.getElementById('manual-inner-l').value);
+        const rawManW = parseFloat(document.getElementById('manual-inner-w').value);
+        const rawManH = parseFloat(document.getElementById('manual-inner-h').value);
+        state.innerL = Math.max(0, isNaN(rawManL) ? 0 : rawManL);
+        state.innerW = Math.max(0, isNaN(rawManW) ? 0 : rawManW);
+        state.innerH = Math.max(0, isNaN(rawManH) ? 0 : rawManH);
+        const tooSmall = state.innerL < state.itemL || state.innerW < state.itemW || state.innerH < (state.itemH * state.pcsPerInner);
+        document.getElementById('inner-fit-warning').classList.toggle('hidden', !tooSmall);
+      }
+
+      state.innerPkgWt = (state.innerL === 0 && state.innerW === 0 && state.innerH === 0)
+        ? 0
+        : estimate5PlyInnerWeight(state.innerL, state.innerW, state.innerH);
+
+      // Step 3: 7-Ply Master
+      const effInnerL = state.rotateInner ? state.innerW : state.innerL;
+      const effInnerW = state.rotateInner ? state.innerL : state.innerW;
+      const effInnerH = state.innerH;
+
+      if (!state.gridModeManual) {
+        state.autoInnerQty = Math.max(1, parseInt(document.getElementById('auto-inner-qty').value) || 1);
+        const rankedGrids = findBestBalancedGrids(
+          state.autoInnerQty,
+          effInnerL,
+          effInnerW,
+          effInnerH,
+          factorySettings.masterSheetRate
+        );
+        state.topBalancedGrids = rankedGrids.slice(0, 3);
+
+        let chosen = rankedGrids.find(g => g.key === state.selectedAutoTripletKey) || rankedGrids[0];
+        if (chosen) {
+          state.selectedAutoTripletKey = chosen.key;
+          state.countL = chosen.nL;
+          state.countW = chosen.nW;
+          state.countH = chosen.nH;
+          document.getElementById('count-l').value = chosen.nL;
+          document.getElementById('count-w').value = chosen.nW;
+          document.getElementById('count-h').value = chosen.nH;
+        }
+      } else {
+        state.countL = Math.max(1, parseInt(document.getElementById('count-l').value) || 1);
+        state.countW = Math.max(1, parseInt(document.getElementById('count-w').value) || 1);
+        state.countH = Math.max(1, parseInt(document.getElementById('count-h').value) || 1);
+      }
+
+      state.stackL = effInnerL * state.countL;
+      state.stackW = effInnerW * state.countW;
+      state.stackH = effInnerH * state.countH;
+
+      if (state.innerL === 0 && state.innerW === 0 && state.innerH === 0) {
+        state.masterL = 0;
+        state.masterW = 0;
+        state.masterH = 0;
+      } else {
+        state.masterL = roundCm(state.stackL + factorySettings.masterSideAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
+        state.masterW = roundCm(state.stackW + factorySettings.masterSideAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
+        state.masterH = roundCm(state.stackH + factorySettings.masterTbAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
+      }
+
+      state.masterPkgWt = (state.masterL === 0 && state.masterW === 0 && state.masterH === 0)
+        ? 0
+        : estimate7PlyMasterWeight(state.masterL, state.masterW, state.masterH);
+
+      // Totals & NET WEIGHT COMPLIANCE (Pass/Over checked strictly against Total Net Item Weight)
+      state.totalInners = state.countL * state.countW * state.countH;
+      state.totalPcs = state.totalInners * state.pcsPerInner;
+      state.totalNetWt = state.totalPcs * state.itemWt;
+      state.totalInnerPkgWt = state.totalInners * state.innerPkgWt;
+      state.grossWeight = state.totalNetWt + state.totalInnerPkgWt + state.masterPkgWt;
+      state.isOverweight = state.totalNetWt > factorySettings.maxNetWeightLimit + 1e-6;
+      state.cbm = (state.masterL * state.masterW * state.masterH) / 1000000;
+
+      // Rates Calculation (cm / 2.5 = inch, Inner & Master Cartons Only - No Foam Rates)
+      state.innerRateInfo = (state.innerL === 0 && state.innerW === 0 && state.innerH === 0)
+        ? { bestRate: 0, stdRate: 0, bestDims: [0, 0, 0], saving: 0 }
+        : findCheapestBoxRate(state.innerL, state.innerW, state.innerH, factorySettings.innerSheetRate);
+      state.masterRateInfo = (state.masterL === 0 && state.masterW === 0 && state.masterH === 0)
+        ? { bestRate: 0, stdRate: 0, bestDims: [0, 0, 0], saving: 0 }
+        : findCheapestBoxRate(state.masterL, state.masterW, state.masterH, factorySettings.masterSheetRate);
+
+      updateUI();
+      rebuild3DScene();
+    }
+
+    function updateUI() {
+      // Dynamic Settings Labels
+      document.getElementById('header-spec-badge').textContent = `3mm Foam • 5P ${factorySettings.innerGsm}g • 7P ${factorySettings.masterGsm}g • Max Net ${factorySettings.maxNetWeightLimit.toFixed(1)}kg`;
+      document.getElementById('inner-active-rule-label').textContent = `Side +${factorySettings.innerSideAllow}cm • T/B +${factorySettings.innerTbAllow}cm (incl. 3mm foam)`;
+      document.getElementById('inner-res-label').textContent = `5-Ply Inner Size (${factorySettings.innerGsm} GSM, 22 BF)`;
+
+      // Sync Quick Inner Allowance Radio Buttons (1.5 cm / 2.0 cm)
+      const r15 = document.getElementById('inner-allow-radio-15');
+      const r20 = document.getElementById('inner-allow-radio-20');
+      if (r15 && r20) {
+        r15.checked = Math.abs(factorySettings.innerSideAllow - 1.5) < 1e-6 && Math.abs(factorySettings.innerTbAllow - 1.5) < 1e-6;
+        r20.checked = Math.abs(factorySettings.innerSideAllow - 2.0) < 1e-6 && Math.abs(factorySettings.innerTbAllow - 2.0) < 1e-6;
+      }
+
+      // Tab 1 UI
+      document.getElementById('inner-dim-cm').textContent = `${fmtCm(state.innerL)} × ${fmtCm(state.innerW)} × ${fmtCm(state.innerH)} cm`;
+      document.getElementById('inner-rate-badge').textContent = `₹${fmtInr(state.innerRateInfo.bestRate)}`;
+      document.getElementById('total-inners-badge').textContent = `${state.totalInners} Inners (${state.totalPcs} Pcs)`;
+      document.getElementById('total-inners-badge-auto').textContent = `${state.totalInners} Inners (${state.totalPcs} Pcs)`;
+      document.getElementById('auto-selected-grid-badge').textContent = `Auto Grid: ${state.countL} × ${state.countW} × ${state.countH}`;
+
+      // Render Top 3 Best Balanced Grid Pills in Auto Mode
+      const pillsContainer = document.getElementById('top-grid-pills');
+      if (pillsContainer && !state.gridModeManual) {
+        pillsContainer.innerHTML = '';
+        state.topBalancedGrids.forEach((cand, idx) => {
+          const isActive = cand.key === state.selectedAutoTripletKey;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isActive
+            ? 'px-2 py-1 rounded-lg text-[10px] font-mono font-bold bg-emerald-500 text-slate-950 shadow transition'
+            : 'px-2 py-1 rounded-lg text-[10px] font-mono font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition';
+          const star = idx === 0 ? '★ ' : '';
+          btn.textContent = `${star}${cand.nL}×${cand.nW}×${cand.nH} (${fmtCm(cand.mL)}×${fmtCm(cand.mW)}×${fmtCm(cand.mH)} | ₹${fmtInr(cand.cheapestRate)})`;
+          btn.addEventListener('click', () => {
+            state.selectedAutoTripletKey = cand.key;
+            recalculatePacking();
+          });
+          pillsContainer.appendChild(btn);
+        });
+      }
+
+      // Tab 2 UI (Cheapest Rates, Weight Breakdown & Container Capacity)
+      document.getElementById('disp-inner-sheet-rate').textContent = factorySettings.innerSheetRate;
+      document.getElementById('disp-master-sheet-rate').textContent = factorySettings.masterSheetRate;
+      document.getElementById('disp-max-net-badge').textContent = `Max Net: ${fmtKg(factorySettings.maxNetWeightLimit)} kg`;
+      document.getElementById('disp-inner-gsm').textContent = factorySettings.innerGsm;
+      document.getElementById('disp-master-gsm').textContent = factorySettings.masterGsm;
+
+      const [iD, iE, iF] = state.innerRateInfo.bestDims;
+      document.getElementById('inner-cheapest-rate').textContent = `₹${fmtInr(state.innerRateInfo.bestRate)} / inner`;
+      document.getElementById('inner-best-orient').textContent = `Best Cut: ${fmtCm(iD)}×${fmtCm(iE)}×${fmtCm(iF)} cm (${(iD/2.5).toFixed(1)}×${(iE/2.5).toFixed(1)}×${(iF/2.5).toFixed(1)} in)`;
+
+      const [mD, mE, mF] = state.masterRateInfo.bestDims;
+      document.getElementById('master-cheapest-rate').textContent = `₹${fmtInr(state.masterRateInfo.bestRate)} / master`;
+      document.getElementById('master-best-orient').textContent = `Best Cut: ${fmtCm(mD)}×${fmtCm(mE)}×${fmtCm(mF)} cm (${(mD/2.5).toFixed(1)}×${(mE/2.5).toFixed(1)}×${(mF/2.5).toFixed(1)} in)`;
+
+      document.getElementById('bd-pcs-count').textContent = state.totalPcs;
+      document.getElementById('bd-item-wt').textContent = fmtKg(state.itemWt);
+      document.getElementById('bd-net-wt').textContent = `${fmtKg(state.totalNetWt)} kg`;
+      document.getElementById('bd-inner-count').textContent = state.totalInners;
+      document.getElementById('bd-inner-wt').textContent = fmtKg(state.innerPkgWt);
+      document.getElementById('bd-inners-wt').textContent = `${fmtKg(state.totalInnerPkgWt)} kg`;
+      document.getElementById('bd-master-wt').textContent = `${fmtKg(state.masterPkgWt)} kg`;
+      document.getElementById('bd-gross-wt').textContent = `${fmtKg(state.grossWeight)} kg`;
+
+      document.getElementById('master-dim-in').textContent = `${cmToInch(state.masterL)} × ${cmToInch(state.masterW)} × ${cmToInch(state.masterH)} in`;
+
+      const c20 = state.cbm > 0 ? Math.floor(28 / state.cbm) : 0;
+      const c40 = state.cbm > 0 ? Math.floor(58 / state.cbm) : 0;
+      const c40hq = state.cbm > 0 ? Math.floor(68 / state.cbm) : 0;
+      document.getElementById('cap-20gp').textContent = `${c20.toLocaleString()} ctns`;
+      document.getElementById('pcs-20gp').textContent = `${(c20 * state.totalPcs).toLocaleString()} pcs`;
+      document.getElementById('cap-40gp').textContent = `${c40.toLocaleString()} ctns`;
+      document.getElementById('pcs-40gp').textContent = `${(c40 * state.totalPcs).toLocaleString()} pcs`;
+      document.getElementById('cap-40hq').textContent = `${c40hq.toLocaleString()} ctns`;
+      document.getElementById('pcs-40hq').textContent = `${(c40hq * state.totalPcs).toLocaleString()} pcs`;
+
+      // Sticky Bottom Summary Bar (NET WEIGHT vs 10.500 kg Limit)
+      document.getElementById('master-dim-cm').textContent = `${fmtCm(state.masterL)} × ${fmtCm(state.masterW)} × ${fmtCm(state.masterH)} cm`;
+      document.getElementById('master-cbm').textContent = state.cbm.toFixed(4);
+      document.getElementById('summary-qty-text').textContent = `${state.totalInners} In / ${state.totalPcs} Pc`;
+      document.getElementById('net-weight-val').textContent = `${fmtKg(state.totalNetWt)} kg`;
+
+      const card = document.getElementById('weight-compliance-card');
+      const badge = document.getElementById('weight-status-badge');
+      const marginTxt = document.getElementById('weight-margin-text');
+      const alertBox = document.getElementById('overweight-alert-box');
+      const diff = factorySettings.maxNetWeightLimit - state.totalNetWt;
+
+      if (state.isOverweight) {
+        card.className = 'bg-slate-900 border-2 border-rose-500/60 rounded-2xl p-3 shadow-2xl space-y-2 transition-colors';
+        badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        badge.textContent = `OVER ${fmtKg(factorySettings.maxNetWeightLimit)} KG`;
+        marginTxt.className = 'text-[11px] font-mono text-rose-300';
+        marginTxt.textContent = `+${fmtKg(Math.abs(diff))} kg over`;
+
+        const rec = computeSafeNetRecommendation();
+        const safePcs = rec.best.count * state.pcsPerInner;
+        document.getElementById('overweight-advice').textContent = `Safe Limit: Max ${rec.best.count} inners (${safePcs} pcs) [${rec.best.nL}×${rec.best.nW}×${rec.best.nH}] fit under ${fmtKg(factorySettings.maxNetWeightLimit)} kg Net.`;
+        alertBox.classList.remove('hidden');
+      } else {
+        card.className = 'bg-slate-900 border-2 border-emerald-500/40 rounded-2xl p-3 shadow-2xl space-y-2 transition-colors';
+        badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        badge.textContent = `PASS ≤ ${fmtKg(factorySettings.maxNetWeightLimit)} KG`;
+        marginTxt.className = 'text-[11px] font-mono text-emerald-300';
+        marginTxt.textContent = `${fmtKg(diff)} kg margin`;
+        alertBox.classList.add('hidden');
+      }
+
+      // Total Carton Cost (5-Ply Inner + 7-Ply Master Only - No Foam Cost)
+      const totalInnerCost = state.totalInners * state.innerRateInfo.bestRate;
+      const totalMasterCost = state.masterL > 0 ? state.masterRateInfo.bestRate : 0;
+      const grandCartonCost = totalInnerCost + totalMasterCost;
+      const costPerPc = state.totalPcs > 0 ? grandCartonCost / state.totalPcs : 0;
+
+      document.getElementById('total-pkg-cost-master').textContent = `₹${fmtInr(grandCartonCost)}`;
+      document.getElementById('total-pkg-cost-pc').textContent = `₹${fmtInr(costPerPc)} / pc`;
+
+      // HUD Badge
+      const t = i18n[state.lang];
+      if (state.viewMode === 'inner') {
+        document.getElementById('hud-mode-title').textContent = t.hudInnerTitle;
+        document.getElementById('hud-dimensions').textContent = `${fmtCm(state.innerL)} × ${fmtCm(state.innerW)} × ${fmtCm(state.innerH)} cm • ${state.pcsPerInner} pc/inner`;
+      } else {
+        document.getElementById('hud-mode-title').textContent = t.hudMasterTitle;
+        document.getElementById('hud-dimensions').textContent = `${fmtCm(state.masterL)} × ${fmtCm(state.masterW)} × ${fmtCm(state.masterH)} cm • Net ${fmtKg(state.totalNetWt)} kg`;
+      }
+    }
+
+    // =========================================================================
+    // 3. THREE.JS 3D SCENE ENGINE
+    // =========================================================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1120);
+    scene.background = new THREE.Color(0x090d16);
 
-    const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 2000);
-    camera.position.set(85, 70, 95);
+    const camera = new THREE.PerspectiveCamera(42, container.clientWidth / Math.max(container.clientHeight, 300), 0.1, 2000);
+    camera.position.set(110, 90, 125);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(container.clientWidth, container.clientHeight);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setSize(container.clientWidth, Math.max(container.clientHeight, 300));
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
+    controls.minDistance = 15;
+    controls.maxDistance = 650;
 
-    // Floor Grid & Lights
-    const gridHelper = new THREE.GridHelper(220, 22, 0x1e293b, 0x1e293b);
-    scene.add(gridHelper);
-
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
     scene.add(ambientLight);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
-    dirLight.position.set(80, 140, 100);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(120, 180, 100);
+    dirLight.castShadow = true;
     scene.add(dirLight);
 
-    const boxGroup = new THREE.Group();
-    scene.add(boxGroup);
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.35);
+    fillLight.position.set(-100, 60, -90);
+    scene.add(fillLight);
 
-    function createWireBox(w, h, d, fillColor, fillOpacity, edgeColor) {
+    // Floor Grid
+    const gridHelper = new THREE.GridHelper(240, 24, 0x334155, 0x1e293b);
+    scene.add(gridHelper);
+
+    const packingGroup = new THREE.Group();
+    scene.add(packingGroup);
+
+    function createBoxWithEdges(w, h, d, colorHex, opacity, edgeHex, lineWidth = 1, order = 1) {
       const group = new THREE.Group();
       const geom = new THREE.BoxGeometry(w, h, d);
-      const mat = new THREE.MeshPhongMaterial({
-        color: fillColor,
-        transparent: true,
-        opacity: fillOpacity,
-        depthWrite: false
+      const isTransparent = opacity < 0.99;
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        transparent: isTransparent,
+        opacity: opacity,
+        roughness: 0.45,
+        metalness: 0.08,
+        depthWrite: !isTransparent,
+        side: isTransparent ? THREE.DoubleSide : THREE.FrontSide
       });
       const mesh = new THREE.Mesh(geom, mat);
+      mesh.castShadow = !isTransparent;
+      mesh.receiveShadow = true;
+      mesh.renderOrder = order;
       group.add(mesh);
 
       const edges = new THREE.EdgesGeometry(geom);
-      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: edgeColor }));
-      group.add(line);
+      const lineMat = new THREE.LineBasicMaterial({
+        color: edgeHex,
+        linewidth: lineWidth,
+        depthTest: true
+      });
+      const wireframe = new THREE.LineSegments(edges, lineMat);
+      wireframe.renderOrder = order + 1;
+      group.add(wireframe);
+
       return group;
     }
 
-    function update3DScene() {
-      while (boxGroup.children.length > 0) {
-        boxGroup.remove(boxGroup.children[0]);
+    function rebuild3DScene() {
+      while (packingGroup.children.length > 0) {
+        const child = packingGroup.children[0];
+        packingGroup.remove(child);
       }
 
-      // Scale down slightly so large cartons fit nicely in view
-      const scale = 0.6;
-      const mW = state.masterL * scale;
-      const mH = state.masterH * scale;
-      const mD = state.masterW * scale;
+      const explodeFactor = state.explode / 100;
+      const wallOpacity = state.opacity;
 
-      // 1. 7-Ply Master Carton (Outer Green)
-      const masterBox = createWireBox(mW, mH, mD, 0x10b981, 0.14, 0x34d399);
-      masterBox.position.set(0, mH / 2, 0);
-      boxGroup.add(masterBox);
+      if (state.viewMode === 'inner') {
+        if (state.innerL <= 0 && state.innerW <= 0 && state.innerH <= 0) return;
 
-      // 2. Inner Cartons Grid + Items inside
-      const effInnerL = (state.rotateInner ? state.innerW : state.innerL) * scale;
-      const effInnerW = (state.rotateInner ? state.innerL : state.innerW) * scale;
-      const effInnerH = state.innerH * scale;
+        const iL = Math.max(0.5, state.itemL);
+        const iH = Math.max(0.5, state.itemH);
+        const iW = Math.max(0.5, state.itemW);
+        const pcsCount = Math.max(1, state.pcsPerInner);
+        const itemGap = explodeFactor * 2.5;
+        const totalItemsH = pcsCount * iH + (pcsCount - 1) * itemGap;
+        const startItemY = (state.innerH - totalItemsH) / 2 + iH / 2 + explodeFactor * 10;
 
-      const startX = -((state.gridL - 1) * effInnerL) / 2;
-      const startY = (mH - state.gridH * effInnerH) / 2 + effInnerH / 2;
-      const startZ = -((state.gridW - 1) * effInnerW) / 2;
+        // Stacked item pieces inside 5-Ply Inner (render first)
+        for (let p = 0; p < pcsCount; p++) {
+          const itemMesh = createBoxWithEdges(iL, Math.max(0.2, iH - 0.08), iW, 0x0ea5e9, 0.96, 0xbae6fd, 1, 1);
+          itemMesh.position.y = startItemY + p * (iH + itemGap);
+          packingGroup.add(itemMesh);
+        }
 
-      const itemEffL = (state.rotateInner ? state.itemW : state.itemL) * scale;
-      const itemEffW = (state.rotateInner ? state.itemL : state.itemW) * scale;
-      const itemEffH = state.itemH * scale;
+        // 5-Ply Inner Carton (transparent outer shell rendered after items)
+        const innerMesh = createBoxWithEdges(state.innerL, state.innerH, state.innerW, 0xf59e0b, wallOpacity, 0xfcd34d, 1, 3);
+        innerMesh.position.y = state.innerH / 2;
+        packingGroup.add(innerMesh);
 
-      for (let ix = 0; ix < state.gridL; ix++) {
-        for (let iy = 0; iy < state.gridH; iy++) {
-          for (let iz = 0; iz < state.gridW; iz++) {
-            const cx = startX + ix * effInnerL;
-            const cy = startY + iy * effInnerH;
-            const cz = startZ + iz * effInnerW;
+      } else {
+        if (state.masterL <= 0 && state.masterW <= 0 && state.masterH <= 0) return;
 
-            // 5-Ply Inner (Amber)
-            const innerMesh = createWireBox(effInnerL * 0.98, effInnerH * 0.98, effInnerW * 0.98, 0xf59e0b, 0.18, 0xfbbf24);
-            innerMesh.position.set(cx, cy, cz);
-            boxGroup.add(innerMesh);
+        const mL = state.masterL;
+        const mH = state.masterH;
+        const mW = state.masterW;
 
-            // Stacked Items inside each Inner (Blue)
-            const stackStartY = cy - ((state.pcsPerInner - 1) * itemEffH) / 2;
-            for (let p = 0; p < state.pcsPerInner; p++) {
-              const itemMesh = createWireBox(itemEffL * 0.95, itemEffH * 0.92, itemEffW * 0.95, 0x3b82f6, 0.35, 0x60a5fa);
-              itemMesh.position.set(cx, stackStartY + p * itemEffH, cz);
-              boxGroup.add(itemMesh);
+        const effInnerL = state.rotateInner ? state.innerW : state.innerL;
+        const effInnerW = state.rotateInner ? state.innerL : state.innerW;
+        const effInnerH = state.innerH;
+
+        const gap = explodeFactor * 5.5;
+        const totalSpanL = state.countL * effInnerL + (state.countL - 1) * gap;
+        const totalSpanW = state.countW * effInnerW + (state.countW - 1) * gap;
+        const totalSpanH = state.countH * effInnerH + (state.countH - 1) * gap;
+
+        const startX = -totalSpanL / 2 + effInnerL / 2;
+        const startZ = -totalSpanW / 2 + effInnerW / 2;
+        const baseY = (mH - totalSpanH) / 2 + effInnerH / 2 + explodeFactor * 8;
+
+        for (let ix = 0; ix < state.countL; ix++) {
+          for (let iz = 0; iz < state.countW; iz++) {
+            for (let iy = 0; iy < state.countH; iy++) {
+              const innerBox = createBoxWithEdges(
+                Math.max(0.2, effInnerL - 0.15),
+                Math.max(0.2, effInnerH - 0.15),
+                Math.max(0.2, effInnerW - 0.15),
+                0xf59e0b,
+                0.92,
+                0xfef08a,
+                1,
+                1
+              );
+              innerBox.position.set(
+                startX + ix * (effInnerL + gap),
+                baseY + iy * (effInnerH + gap),
+                startZ + iz * (effInnerW + gap)
+              );
+              packingGroup.add(innerBox);
             }
           }
         }
-      }
 
-      controls.target.set(0, mH / 2, 0);
+        // Outer 7-Ply Master Carton (rendered after inner boxes so X-Ray shows all inners clearly)
+        const masterColor = state.isOverweight ? 0xf43f5e : 0x10b981;
+        const masterEdge = state.isOverweight ? 0xfda4af : 0x6ee7b7;
+        const masterBox = createBoxWithEdges(mL, mH, mW, masterColor, wallOpacity, masterEdge, 1, 3);
+        masterBox.position.y = mH / 2;
+        packingGroup.add(masterBox);
+      }
+    }
+
+    function setCameraView(preset) {
+      const refDim = state.viewMode === 'inner'
+        ? Math.max(state.innerL, state.innerW, state.innerH, 30)
+        : Math.max(state.masterL, state.masterW, state.masterH, 45);
+      const dist = refDim * 1.95;
+
+      if (preset === 'iso') {
+        camera.position.set(dist * 0.9, dist * 0.75, dist * 1.05);
+      } else if (preset === 'front') {
+        camera.position.set(0, refDim * 0.55, dist * 1.25);
+      } else if (preset === 'top') {
+        camera.position.set(0, dist * 1.35, 0.01);
+      }
+      controls.target.set(0, refDim * 0.35, 0);
       controls.update();
     }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      const btnInner = document.getElementById('view-inner-btn');
+      const btnMaster = document.getElementById('view-master-btn');
+
+      if (mode === 'inner') {
+        btnInner.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-500 text-slate-950 shadow';
+        btnMaster.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+      } else {
+        btnMaster.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-500 text-slate-950 shadow';
+        btnInner.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white';
+      }
+      updateUI();
+      rebuild3DScene();
+      setCameraView('iso');
+    }
+
+    // =========================================================================
+    // 4. EVENT LISTENERS & EXCEL CLIPBOARD HELPERS
+    // =========================================================================
+    function copyTabSeparatedCells(values, toastText) {
+      const tsv = values.join('\t');
+      const temp = document.createElement('textarea');
+      temp.value = tsv;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast(toastText);
+    }
+
+    // Smart Excel Paste: Paste 3 cells (L\tW\tH) or "22 x 22 x 8.5" into Item L/W/H
+    ['item-l', 'item-w', 'item-h'].forEach((id, idx) => {
+      document.getElementById(id).addEventListener('paste', (e) => {
+        const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+        if (!pastedText) return;
+        const nums = pastedText.match(/-?\d+(?:\.\d+)?/g);
+        if (nums && nums.length >= 2) {
+          e.preventDefault();
+          if (idx === 0) {
+            document.getElementById('item-l').value = nums[0];
+            document.getElementById('item-w').value = nums[1];
+            if (nums[2] !== undefined) document.getElementById('item-h').value = nums[2];
+          } else if (idx === 1) {
+            document.getElementById('item-w').value = nums[0];
+            document.getElementById('item-h').value = nums[1];
+          } else {
+            document.getElementById('item-h').value = nums[0];
+          }
+          recalculatePacking();
+          showToast(`Pasted ${nums.slice(0, 3).join(' × ')} cm from Excel!`);
+        }
+      });
+    });
+
+    // Copy 5-Ply Inner Best Cut Orientation (D, E, F) as 3 Excel Cells (Existing Rule)
+    document.getElementById('copy-inner-cells-btn').addEventListener('click', () => {
+      const [d, e, f] = state.innerRateInfo.bestDims;
+      copyTabSeparatedCells(
+        [fmtCm(d), fmtCm(e), fmtCm(f)],
+        `5-Ply Inner Best Cut (${fmtCm(d)} | ${fmtCm(e)} | ${fmtCm(f)}) copied for 3 Excel cells!`
+      );
+    });
+
+    // Copy 7-Ply Master Size with Height (H) fixed at 3rd position & Max(L,W) first, Min(L,W) second
+    document.getElementById('copy-master-cells-btn').addEventListener('click', () => {
+      const mLarge = Math.max(state.masterL, state.masterW);
+      const mSmall = Math.min(state.masterL, state.masterW);
+      const mHeight = state.masterH;
+      copyTabSeparatedCells(
+        [fmtCm(mLarge), fmtCm(mSmall), fmtCm(mHeight)],
+        `7-Ply Master (${fmtCm(mLarge)} | ${fmtCm(mSmall)} | ${fmtCm(mHeight)}) copied for 3 Excel cells!`
+      );
+    });
+
+    // Copy Inner Grid as a single string "2 x 1 x 6" matching 7-Ply Master L/W orientation
+    document.getElementById('copy-grid-cells-btn').addEventListener('click', () => {
+      const swapLW = state.masterW > state.masterL;
+      const gL = swapLW ? state.countW : state.countL;
+      const gW = swapLW ? state.countL : state.countW;
+      const gridText = `${gL} x ${gW} x ${state.countH}`;
+      const temp = document.createElement('textarea');
+      temp.value = gridText;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast(`Inner Grid (${gridText}) copied for single Excel cell!`);
+    });
+
+    // Unified 3x3 Excel Block Copy in 3D Viewer Area:
+    // Row 1: Grid (single cell, synced with Master L/W)
+    // Row 2: 5-Ply Inner Best Cut (3 tab-separated cells)
+    // Row 3: 7-Ply Master (Max L/W, Min L/W, Height fixed at 3rd cell)
+    document.getElementById('copy-excel-block-btn').addEventListener('click', () => {
+      const swapLW = state.masterW > state.masterL;
+      const gL = swapLW ? state.countW : state.countL;
+      const gW = swapLW ? state.countL : state.countW;
+      const row1Grid = `${gL} x ${gW} x ${state.countH}`;
+
+      const [iD, iE, iF] = state.innerRateInfo.bestDims;
+      const row2Inner = [fmtCm(iD), fmtCm(iE), fmtCm(iF)].join('\t');
+
+      const mLarge = Math.max(state.masterL, state.masterW);
+      const mSmall = Math.min(state.masterL, state.masterW);
+      const row3Master = [fmtCm(mLarge), fmtCm(mSmall), fmtCm(state.masterH)].join('\t');
+
+      const blockText = `${row1Grid}\n${row2Inner}\n${row3Master}`;
+      const temp = document.createElement('textarea');
+      temp.value = blockText;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Copied 3×3 Excel Block (Grid + Inner + Master)!');
+    });
+
+    // Live Input Recalculation Listeners for Step 1, Step 2 & Step 3
+    [
+      'item-l', 'item-w', 'item-h', 'item-wt', 'pcs-per-inner',
+      'manual-inner-l', 'manual-inner-w', 'manual-inner-h',
+      'auto-inner-qty', 'count-l', 'count-w', 'count-h'
+    ].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', recalculatePacking);
+        el.addEventListener('change', recalculatePacking);
+      }
+    });
+
+    // Settings Modal Listeners
+    document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
+
+    document.getElementById('save-settings-btn').addEventListener('click', () => {
+      factorySettings = {
+        maxNetWeightLimit: Math.max(0.5, parseFloat(document.getElementById('set-max-net-wt').value) || 10.500),
+        useRounding: document.getElementById('set-rounding-toggle').checked,
+        roundMode: document.getElementById('set-round-mode').value,
+        innerSideAllow: Math.max(0, parseFloat(document.getElementById('set-inner-side').value) || 0),
+        innerTbAllow: Math.max(0, parseFloat(document.getElementById('set-inner-tb').value) || 0),
+        innerGsm: Math.max(100, parseInt(document.getElementById('set-inner-gsm').value) || 660),
+        innerSheetRate: Math.max(0, parseFloat(document.getElementById('set-inner-rate').value) || 0),
+        masterSideAllow: Math.max(0, parseFloat(document.getElementById('set-master-side').value) || 0),
+        masterTbAllow: Math.max(0, parseFloat(document.getElementById('set-master-tb').value) || 0),
+        masterGsm: Math.max(100, parseInt(document.getElementById('set-master-gsm').value) || 960),
+        masterSheetRate: Math.max(0, parseFloat(document.getElementById('set-master-rate').value) || 0)
+      };
+      persistSettings(factorySettings);
+      closeSettingsModal();
+      recalculatePacking();
+      showToast(i18n[state.lang].toastSaved);
+    });
+
+    document.getElementById('restore-factory-settings-btn').addEventListener('click', () => {
+      factorySettings = { ...DEFAULT_SETTINGS };
+      persistSettings(factorySettings);
+      openSettingsModal();
+      recalculatePacking();
+      showToast('Factory defaults restored & saved!');
+    });
+
+    document.getElementById('inner-mode-auto').addEventListener('click', () => setInnerSizeMode(false));
+    document.getElementById('inner-mode-manual').addEventListener('click', () => setInnerSizeMode(true));
+
+    // Quick Radio Buttons for 5-Ply Inner Side + Top/Bottom Wall Allowance (1.5 cm & 2.0 cm)
+    ['inner-allow-radio-15', 'inner-allow-radio-20'].forEach((id) => {
+      const radio = document.getElementById(id);
+      if (radio) {
+        radio.addEventListener('change', (e) => {
+          if (!e.target.checked) return;
+          const val = parseFloat(e.target.value);
+          factorySettings.innerSideAllow = val;
+          factorySettings.innerTbAllow = val;
+          if (state.innerSizeManual) {
+            setInnerSizeMode(false);
+          } else {
+            recalculatePacking();
+          }
+          showToast(`Quick override: 5-Ply Inner Side & T/B set to ${val} cm!`);
+        });
+      }
+    });
+
+    document.getElementById('grid-mode-auto').addEventListener('click', () => setGridMode(false));
+    document.getElementById('grid-mode-manual').addEventListener('click', () => setGridMode(true));
+
+    document.getElementById('apply-safe-grid-btn').addEventListener('click', () => {
+      const rec = computeSafeNetRecommendation();
+      if (!state.gridModeManual) {
+        document.getElementById('auto-inner-qty').value = rec.best.count;
+        state.selectedAutoTripletKey = null;
+      }
+      document.getElementById('count-l').value = rec.best.nL;
+      document.getElementById('count-w').value = rec.best.nW;
+      document.getElementById('count-h').value = rec.best.nH;
+      recalculatePacking();
+    });
+
+    document.getElementById('rotate-inner-btn').addEventListener('click', () => {
+      state.rotateInner = !state.rotateInner;
+      const t = i18n[state.lang];
+      document.getElementById('rotate-status-text').textContent = state.rotateInner ? t.rotSwapped : t.rotStd;
+      recalculatePacking();
+    });
+
+    document.getElementById('view-inner-btn').addEventListener('click', () => setViewMode('inner'));
+    document.getElementById('view-master-btn').addEventListener('click', () => setViewMode('master'));
+
+    document.getElementById('explode-slider').addEventListener('input', (e) => {
+      state.explode = parseInt(e.target.value);
+      document.getElementById('explode-val').textContent = `${state.explode}%`;
+      rebuild3DScene();
+    });
+
+    document.getElementById('opacity-slider').addEventListener('input', (e) => {
+      state.opacity = parseInt(e.target.value) / 100;
+      document.getElementById('opacity-val').textContent = `${e.target.value}%`;
+      rebuild3DScene();
+    });
+
+    document.getElementById('autorotate-toggle').addEventListener('change', (e) => {
+      state.autoRotate = e.target.checked;
+      controls.autoRotate = state.autoRotate;
+      controls.autoRotateSpeed = 2.0;
+    });
+
+    document.getElementById('cam-iso-btn').addEventListener('click', () => setCameraView('iso'));
+    document.getElementById('cam-front-btn').addEventListener('click', () => setCameraView('front'));
+    document.getElementById('cam-top-btn').addEventListener('click', () => setCameraView('top'));
+
+    // Language Toggle
+    document.getElementById('lang-toggle').addEventListener('click', () => {
+      state.lang = state.lang === 'en' ? 'hi' : 'en';
+      const t = i18n[state.lang];
+      document.getElementById('app-title').textContent = t.title;
+      document.getElementById('app-subtitle').textContent = t.subtitle;
+      document.getElementById('settings-btn-text').textContent = t.settingsBtn;
+      document.getElementById('copy-btn-text').textContent = t.copyBtn;
+      document.getElementById('reset-btn-text').textContent = t.resetBtn;
+      document.getElementById('step1-title').textContent = t.step1;
+      document.getElementById('step2-title').textContent = t.step2;
+      document.getElementById('step3-title').textContent = t.step3;
+      document.getElementById('view-inner-btn').textContent = t.viewInner;
+      document.getElementById('view-master-btn').textContent = t.viewMaster;
+      document.getElementById('rotate-status-text').textContent = state.rotateInner ? t.rotSwapped : t.rotStd;
+      updateUI();
+    });
+
+    // Reset Button: Resets item inputs to 0-0-0 & restores permanently saved Settings from localStorage
+    document.getElementById('reset-all-btn').addEventListener('click', () => {
+      document.getElementById('item-l').value = '0';
+      document.getElementById('item-w').value = '0';
+      document.getElementById('item-h').value = '0';
+      document.getElementById('item-wt').value = '0';
+      document.getElementById('pcs-per-inner').value = '1';
+
+      // Reload permanently saved settings from localStorage (e.g., 1.0, 1.0) & uncheck quick 1.5/2 cm radios
+      factorySettings = loadSavedSettings();
+
+      document.getElementById('auto-inner-qty').value = '1';
+      state.selectedAutoTripletKey = null;
+      document.getElementById('count-l').value = '1';
+      document.getElementById('count-w').value = '1';
+      document.getElementById('count-h').value = '1';
+      state.rotateInner = false;
+      document.getElementById('rotate-status-text').textContent = i18n[state.lang].rotStd;
+
+      state.explode = 0;
+      state.opacity = 0.32;
+      state.autoRotate = false;
+      document.getElementById('explode-slider').value = '0';
+      document.getElementById('explode-val').textContent = '0%';
+      document.getElementById('opacity-slider').value = '32';
+      document.getElementById('opacity-val').textContent = '32%';
+      document.getElementById('autorotate-toggle').checked = false;
+
+      setInnerSizeMode(false);
+      setGridMode(false);
+      setSidebarTab(1);
+      setViewMode('master');
+
+      showToast(i18n[state.lang].toastReset);
+    });
+
+    // Copy Packing Specification
+    document.getElementById('copy-spec-btn').addEventListener('click', () => {
+      const [iD, iE, iF] = state.innerRateInfo.bestDims;
+      const [mD, mE, mF] = state.masterRateInfo.bestDims;
+      const totalInnerCost = state.totalInners * state.innerRateInfo.bestRate;
+      const totalMasterCost = state.masterRateInfo.bestRate;
+      const grandCartonCost = totalInnerCost + totalMasterCost;
+      const costPerPc = state.totalPcs > 0 ? grandCartonCost / state.totalPcs : 0;
+
+      const summary = [
+        `EXPORT PACKING, NET WEIGHT & RATE SPECIFICATION`,
+        `------------------------------------------------`,
+        `1. Product & Protection: ${fmtCm(state.itemL)} x ${fmtCm(state.itemW)} x ${fmtCm(state.itemH)} cm (Wrapped in 3mm EPE foam) | Net Wt: ${fmtKg(state.itemWt)} kg/pc`,
+        `2. 5-Ply Inner (${factorySettings.innerGsm} GSM, 22 BF): ${fmtCm(state.innerL)} x ${fmtCm(state.innerW)} x ${fmtCm(state.innerH)} cm (${state.pcsPerInner} pc/inner)`,
+        `   - Cheapest Cut (D×E×F): ${fmtCm(iD)}x${fmtCm(iE)}x${fmtCm(iF)} cm (${(iD/2.5).toFixed(1)}x${(iE/2.5).toFixed(1)}x${(iF/2.5).toFixed(1)} in) @ ₹${fmtInr(state.innerRateInfo.bestRate)}/inner (Sheet ₹${factorySettings.innerSheetRate})`,
+        `3. Master Arrangement: ${state.countL} (L) x ${state.countW} (W) x ${state.countH} (H) = ${state.totalInners} Inners (${state.totalPcs} Pcs)`,
+        `4. 7-Ply Master (${factorySettings.masterGsm} GSM, 24 BF): ${fmtCm(state.masterL)} x ${fmtCm(state.masterW)} x ${fmtCm(state.masterH)} cm (${cmToInch(state.masterL)} x ${cmToInch(state.masterW)} x ${cmToInch(state.masterH)} in)`,
+        `   - Cheapest Cut (D×E×F): ${fmtCm(mD)}x${fmtCm(mE)}x${fmtCm(mF)} cm (${(mD/2.5).toFixed(1)}x${(mE/2.5).toFixed(1)}x${(mF/2.5).toFixed(1)} in) @ ₹${fmtInr(state.masterRateInfo.bestRate)}/master (Sheet ₹${factorySettings.masterSheetRate})`,
+        `5. Weight & CBM: Net Item Wt ${fmtKg(state.totalNetWt)} kg (${state.isOverweight ? 'OVER' : 'PASS'} ${fmtKg(factorySettings.maxNetWeightLimit)} kg limit) | Est. Gross ${fmtKg(state.grossWeight)} kg | ${state.cbm.toFixed(4)} CBM`,
+        `6. Carton Costing: ₹${fmtInr(grandCartonCost)} / Master (₹${fmtInr(costPerPc)} / pc)`
+      ].join('\n');
+
+      const temp = document.createElement('textarea');
+      temp.value = summary;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+
+      showToast(i18n[state.lang].toastCopied);
+    });
+
+    function onWindowResize() {
+      const w = container.clientWidth;
+      const h = Math.max(container.clientHeight, 300);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onWindowResize);
 
     function animate() {
       requestAnimationFrame(animate);
       controls.update();
       renderer.render(scene, camera);
     }
-    animate();
 
-    window.addEventListener('resize', () => {
-      if (!container.clientWidth || !container.clientHeight) return;
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-    });
-
-    // Initial boot
-    recalculateAll();
+    window.onload = function () {
+      recalculatePacking();
+      setCameraView('iso');
+      onWindowResize();
+      animate();
+    };
   </script>
 </body>
 </html>
