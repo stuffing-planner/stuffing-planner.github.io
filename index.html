@@ -56,7 +56,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight text-white">3D Export Packing, Weight & Rate Studio</h1>
-            <span id="header-spec-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">3mm Foam &bull; 5P 660g &bull; 7P 960g &bull; Max Net 10.5kg</span>
+            <span id="header-spec-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">3mm Foam &bull; 5P 660g &bull; 7P 960g &bull; Max Net 10.1kg</span>
           </div>
           <p id="app-subtitle" class="text-[11px] text-slate-400">Item (3mm Foam) &rarr; 5-Ply Inner &rarr; 7-Ply Master, Net Weight &amp; Cheapest Sheet Rate</p>
         </div>
@@ -235,7 +235,7 @@
             <div class="flex items-center justify-between gap-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2">
               <div class="flex-1">
                 <label id="lbl-auto-inner-qty" class="block text-[10px] font-semibold text-emerald-300 mb-0.5">Total Inners / Master</label>
-                <input type="number" id="auto-inner-qty" value="40" min="1" max="500" step="1" class="w-full bg-slate-900 border border-emerald-500/40 focus:border-emerald-400 rounded-lg px-2.5 py-1 text-sm font-mono font-bold text-white outline-none transition">
+                <input type="number" id="auto-inner-qty" value="45" min="1" max="500" step="1" class="w-full bg-slate-900 border border-emerald-500/40 focus:border-emerald-400 rounded-lg px-2.5 py-1 text-sm font-mono font-bold text-white outline-none transition">
               </div>
               <div class="text-right">
                 <div class="flex items-center justify-end gap-1.5">
@@ -247,7 +247,7 @@
                   </button>
                   <span class="text-[10px] text-slate-400">Balanced Grid</span>
                 </div>
-                <div id="auto-selected-grid-badge" class="text-xs font-mono font-extrabold text-emerald-300 bg-slate-900/90 border border-emerald-500/30 px-2.5 py-1 rounded-lg mt-0.5">Auto Grid: 2 &times; 2 &times; 10</div>
+                <div id="auto-selected-grid-badge" class="text-xs font-mono font-extrabold text-emerald-300 bg-slate-900/90 border border-emerald-500/30 px-2.5 py-1 rounded-lg mt-0.5">Auto Grid: 3 &times; 3 &times; 5</div>
               </div>
             </div>
 
@@ -255,7 +255,7 @@
             <div id="top-grid-pills-wrap" class="space-y-1">
               <div class="flex items-center justify-between text-[10px] text-slate-400">
                 <span>Top Balanced Master Options (Click to switch):</span>
-                <span id="total-inners-badge-auto" class="font-bold text-emerald-400">40 Inners (40 Pcs)</span>
+                <span id="total-inners-badge-auto" class="font-bold text-emerald-400">45 Inners (45 Pcs)</span>
               </div>
               <div id="top-grid-pills" class="flex flex-wrap gap-1.5"></div>
             </div>
@@ -265,20 +265,20 @@
           <div id="grid-manual-panel" class="hidden space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-[10px] text-slate-400">Custom Grid Arrangement</span>
-              <span id="total-inners-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">40 Inners (40 Pcs)</span>
+              <span id="total-inners-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">45 Inners (45 Pcs)</span>
             </div>
             <div class="grid grid-cols-3 gap-2">
               <div>
                 <label id="lbl-grid-l" class="block text-[10px] text-slate-400 mb-1">Along Length</label>
-                <input type="number" id="count-l" value="2" min="1" max="30" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white outline-none transition">
+                <input type="number" id="count-l" value="3" min="1" max="30" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white outline-none transition">
               </div>
               <div>
                 <label id="lbl-grid-w" class="block text-[10px] text-slate-400 mb-1">Along Width</label>
-                <input type="number" id="count-w" value="2" min="1" max="30" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white outline-none transition">
+                <input type="number" id="count-w" value="3" min="1" max="30" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white outline-none transition">
               </div>
               <div>
                 <label id="lbl-grid-h" class="block text-[10px] text-slate-400 mb-1">Layers Height</label>
-                <input type="number" id="count-h" value="10" min="1" max="30" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white outline-none transition">
+                <input type="number" id="count-h" value="5" min="1" max="30" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white outline-none transition">
               </div>
             </div>
           </div>
@@ -326,17 +326,17 @@
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-white uppercase tracking-wide">Weight Breakdown</span>
-            <span id="disp-max-net-badge" class="text-[10px] font-mono text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded-full">Max Net: 10.500 kg</span>
+            <span id="disp-max-net-badge" class="text-[10px] font-mono text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded-full">Max Net: 10.100 kg</span>
           </div>
 
           <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 text-[11px] space-y-1">
             <div class="flex justify-between text-slate-200 font-semibold">
-              <span>Net Items (<span id="bd-pcs-count">40</span> pcs &times; <span id="bd-item-wt">0.220</span> kg):</span>
-              <span id="bd-net-wt" class="font-mono font-bold text-sky-300">8.800 kg</span>
+              <span>Net Items (<span id="bd-pcs-count">45</span> pcs &times; <span id="bd-item-wt">0.220</span> kg):</span>
+              <span id="bd-net-wt" class="font-mono font-bold text-sky-300">9.900 kg</span>
             </div>
             <div class="flex justify-between text-slate-400">
-              <span>5-Ply Inners (<span id="bd-inner-count">40</span> &times; <span id="bd-inner-wt">0.036</span> kg @ <span id="disp-inner-gsm">660</span>g):</span>
-              <span id="bd-inners-wt" class="font-mono text-amber-300/90">1.440 kg</span>
+              <span>5-Ply Inners (<span id="bd-inner-count">45</span> &times; <span id="bd-inner-wt">0.036</span> kg @ <span id="disp-inner-gsm">660</span>g):</span>
+              <span id="bd-inners-wt" class="font-mono text-amber-300/90">1.620 kg</span>
             </div>
             <div class="flex justify-between text-slate-400">
               <span>7-Ply Master (@ <span id="disp-master-gsm">960</span>g):</span>
@@ -344,7 +344,7 @@
             </div>
             <div class="flex justify-between text-slate-300 pt-1 border-t border-slate-800/80">
               <span>Est. Gross Weight (Ref.):</span>
-              <span id="bd-gross-wt" class="font-mono font-bold text-slate-200">10.960 kg</span>
+              <span id="bd-gross-wt" class="font-mono font-bold text-slate-200">12.240 kg</span>
             </div>
           </div>
         </div>
@@ -353,23 +353,23 @@
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-slate-400">7-Ply Master (Inches):</span>
-            <span id="master-dim-in" class="font-mono font-bold text-emerald-300">10.6 &times; 10.6 &times; 18.9 in</span>
+            <span id="master-dim-in" class="font-mono font-bold text-emerald-300">15.4 &times; 15.4 &times; 10.0 in</span>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center pt-1">
             <div class="bg-slate-800/60 border border-slate-700/60 rounded-xl p-2">
               <div class="text-[10px] text-slate-400">20' GP (~28 CBM)</div>
-              <div id="cap-20gp" class="text-sm font-mono font-bold text-white mt-0.5">800 ctns</div>
-              <div id="pcs-20gp" class="text-[10px] text-slate-400">32,000 pcs</div>
+              <div id="cap-20gp" class="text-sm font-mono font-bold text-white mt-0.5">722 ctns</div>
+              <div id="pcs-20gp" class="text-[10px] text-slate-400">32,490 pcs</div>
             </div>
             <div class="bg-slate-800/60 border border-slate-700/60 rounded-xl p-2">
               <div class="text-[10px] text-slate-400">40' GP (~58 CBM)</div>
-              <div id="cap-40gp" class="text-sm font-mono font-bold text-white mt-0.5">1,657 ctns</div>
-              <div id="pcs-40gp" class="text-[10px] text-slate-400">66,280 pcs</div>
+              <div id="cap-40gp" class="text-sm font-mono font-bold text-white mt-0.5">1,496 ctns</div>
+              <div id="pcs-40gp" class="text-[10px] text-slate-400">67,320 pcs</div>
             </div>
             <div class="bg-slate-800/60 border border-slate-700/60 rounded-xl p-2">
               <div class="text-[10px] text-slate-400">40' HQ (~68 CBM)</div>
-              <div id="cap-40hq" class="text-sm font-mono font-bold text-amber-400 mt-0.5">1,943 ctns</div>
-              <div id="pcs-40hq" class="text-[10px] text-slate-400">77,720 pcs</div>
+              <div id="cap-40hq" class="text-sm font-mono font-bold text-amber-400 mt-0.5">1,754 ctns</div>
+              <div id="pcs-40hq" class="text-[10px] text-slate-400">78,930 pcs</div>
             </div>
           </div>
         </div>
@@ -389,29 +389,29 @@
                 <span>Copy 3 Cells</span>
               </button>
             </div>
-            <div id="master-dim-cm" class="text-sm sm:text-base font-mono font-extrabold text-white mt-0.5">27.0 &times; 27.0 &times; 48.0 cm</div>
+            <div id="master-dim-cm" class="text-sm sm:text-base font-mono font-extrabold text-white mt-0.5">39.0 &times; 39.0 &times; 25.5 cm</div>
           </div>
           <div class="text-right">
             <div class="text-[10px] font-semibold uppercase tracking-wider text-sky-400">CBM / Carton</div>
-            <div id="master-cbm" class="text-sm sm:text-base font-mono font-extrabold text-sky-300 mt-0.5">0.0350</div>
+            <div id="master-cbm" class="text-sm sm:text-base font-mono font-extrabold text-sky-300 mt-0.5">0.0388</div>
           </div>
         </div>
 
-        <!-- Row 2: NET WEIGHT vs 10.500 kg Limit -->
+        <!-- Row 2: NET WEIGHT vs 10.100 kg Limit -->
         <div class="flex items-center justify-between gap-2">
           <div>
-            <div class="text-[10px] text-slate-400">Net Item Weight (<span id="summary-qty-text">40 In / 40 Pc</span>)</div>
+            <div class="text-[10px] text-slate-400">Net Item Weight (<span id="summary-qty-text">45 In / 45 Pc</span>)</div>
             <div class="flex items-baseline gap-1.5">
-              <span id="net-weight-val" class="text-lg font-mono font-extrabold text-white">8.800 kg</span>
-              <span id="weight-margin-text" class="text-[11px] font-mono text-emerald-300">1.700 kg margin</span>
+              <span id="net-weight-val" class="text-lg font-mono font-extrabold text-white">9.900 kg</span>
+              <span id="weight-margin-text" class="text-[11px] font-mono text-emerald-300">0.200 kg margin</span>
             </div>
           </div>
-          <span id="weight-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">PASS &le; 10.500 KG</span>
+          <span id="weight-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">PASS &le; 10.100 KG</span>
         </div>
 
         <!-- Over Net Weight Smart Auto-Fix Alert -->
         <div id="overweight-alert-box" class="hidden bg-rose-950/80 border border-rose-500/50 rounded-xl p-2 flex items-center justify-between gap-2">
-          <div id="overweight-advice" class="text-[11px] text-rose-200 leading-tight">Max 47 pcs fit under 10.500 kg Net Weight.</div>
+          <div id="overweight-advice" class="text-[11px] text-rose-200 leading-tight">Max 45 pcs fit under 10.100 kg Net Weight.</div>
           <button type="button" id="apply-safe-grid-btn" class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-[10px] transition">Apply Safe Qty</button>
         </div>
 
@@ -419,11 +419,11 @@
         <div class="flex items-center justify-between pt-1.5 border-t border-slate-800 text-xs">
           <div>
             <span class="text-slate-400">Cartons / Master:</span>
-            <span id="total-pkg-cost-master" class="font-mono font-bold text-amber-300 ml-1">&#8377;321.68</span>
+            <span id="total-pkg-cost-master" class="font-mono font-bold text-amber-300 ml-1">&#8377;354.63</span>
           </div>
           <div>
             <span class="text-slate-400">Carton / Pc:</span>
-            <span id="total-pkg-cost-pc" class="font-mono font-extrabold text-emerald-300 ml-1">&#8377;8.04 / pc</span>
+            <span id="total-pkg-cost-pc" class="font-mono font-extrabold text-emerald-300 ml-1">&#8377;7.88 / pc</span>
           </div>
         </div>
       </div>
@@ -471,7 +471,7 @@
         <div id="canvas-container" class="relative flex-1 w-full h-full cursor-grab active:cursor-grabbing">
           <div id="3d-hud-badge" class="absolute top-3 left-3 pointer-events-none glass-panel rounded-xl px-3 py-2 text-xs space-y-1">
             <div id="hud-mode-title" class="font-bold text-amber-400">7-Ply Master Carton Assembly</div>
-            <div id="hud-dimensions" class="font-mono text-[11px] text-slate-200">27.0 &times; 27.0 &times; 48.0 cm &bull; Net 8.800 kg</div>
+            <div id="hud-dimensions" class="font-mono text-[11px] text-slate-200">39.0 &times; 39.0 &times; 25.5 cm &bull; Net 9.900 kg</div>
             <div id="hud-legend" class="flex flex-wrap items-center gap-3 pt-1 text-[10px] text-slate-400">
               <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block"></span> Item + 3mm Foam</span>
               <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span> 5-Ply Inner (660g)</span>
@@ -524,8 +524,8 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-[11px] text-slate-300 mb-1">Max Net Item Weight / Master (kg)</label>
-              <input type="number" id="set-max-net-wt" value="10.500" min="0.5" step="0.5" class="w-full bg-slate-900 border border-sky-500/40 rounded-lg px-2.5 py-1.5 font-mono font-bold text-sky-300 outline-none">
-              <span class="text-[10px] text-slate-400">Pass/Over badge checks Net Item Weight only</span>
+              <input type="number" id="set-max-net-wt" value="10.100" min="0.5" step="0.1" class="w-full bg-slate-900 border border-sky-500/40 rounded-lg px-2.5 py-1.5 font-mono font-bold text-sky-300 outline-none">
+              <span class="text-[10px] text-slate-400">Auto-calculates Total Inners / Master &amp; checks Pass/Over</span>
             </div>
             <div>
               <label class="block text-[11px] text-slate-300 mb-1">Auto Dimension Rounding</label>
@@ -627,7 +627,7 @@
     const SETTINGS_STORAGE_KEY = 'export_packing_studio_settings_v1';
 
     const DEFAULT_SETTINGS = {
-      maxNetWeightLimit: 10.500,
+      maxNetWeightLimit: 10.100,
       useRounding: true,
       roundMode: 'half',
       innerSideAllow: 1.0,
@@ -712,19 +712,20 @@
       rotateInner: false,
       innerSizeManual: false,
       gridModeManual: false,
-      autoInnerQty: 40,
+      autoQtyManualOverride: false,
+      autoInnerQty: 45,
       selectedAutoTripletKey: null,
       topBalancedGrids: [],
       itemL: 10, itemW: 10, itemH: 2, itemWt: 0.220, pcsPerInner: 1,
       innerL: 12, innerW: 12, innerH: 4.5, innerPkgWt: 0.036,
-      countL: 2, countW: 2, countH: 10,
-      stackL: 24, stackW: 24, stackH: 45,
-      masterL: 27, masterW: 27, masterH: 48, masterPkgWt: 0.720,
-      totalInners: 40, totalPcs: 40,
-      totalNetWt: 8.800, totalInnerPkgWt: 1.440, grossWeight: 10.960,
-      isOverweight: false, cbm: 0.0350,
+      countL: 3, countW: 3, countH: 5,
+      stackL: 36, stackW: 36, stackH: 22.5,
+      masterL: 39, masterW: 39, masterH: 25.5, masterPkgWt: 0.720,
+      totalInners: 45, totalPcs: 45,
+      totalNetWt: 9.900, totalInnerPkgWt: 1.620, grossWeight: 12.240,
+      isOverweight: false, cbm: 0.0388,
       innerRateInfo: { bestRate: 6.59, stdRate: 7.45, bestDims: [12, 4.5, 12], saving: 0.86 },
-      masterRateInfo: { bestRate: 58.08, stdRate: 64.90, bestDims: [48, 27, 27], saving: 6.82 }
+      masterRateInfo: { bestRate: 58.08, stdRate: 64.90, bestDims: [39, 39, 25.5], saving: 6.82 }
     };
 
     function showToast(msg) {
@@ -958,12 +959,12 @@
       recalculatePacking();
     }
 
-    // Finds max safe inner grid under maxNetWeightLimit (NET ITEM WEIGHT ONLY, default 10.500 kg)
+    // Finds max safe inner grid under maxNetWeightLimit (NET ITEM WEIGHT ONLY, default 10.100 kg)
     function computeSafeNetRecommendation() {
       const netPerInner = state.itemWt * state.pcsPerInner;
       const maxSafeInners = netPerInner > 0
         ? Math.max(1, Math.floor((factorySettings.maxNetWeightLimit + 1e-9) / netPerInner))
-        : state.totalInners;
+        : 1;
 
       let best = { nL: 1, nW: 1, nH: 1, count: 1 };
       if (!state.gridModeManual) {
@@ -1039,6 +1040,19 @@
       const effInnerH = state.innerH;
 
       if (!state.gridModeManual) {
+        // Automatically decide Total Inners / Master from Max Net Weight unless manually edited
+        if (!state.autoQtyManualOverride) {
+          const netPerInner = state.itemWt * state.pcsPerInner;
+          const autoMaxInners = netPerInner > 0
+            ? Math.max(1, Math.floor((factorySettings.maxNetWeightLimit + 1e-9) / netPerInner))
+            : 1;
+          const qtyInput = document.getElementById('auto-inner-qty');
+          if (parseInt(qtyInput.value) !== autoMaxInners) {
+            qtyInput.value = autoMaxInners;
+            state.selectedAutoTripletKey = null;
+          }
+        }
+
         state.autoInnerQty = Math.max(1, parseInt(document.getElementById('auto-inner-qty').value) || 1);
         const rankedGrids = findBestBalancedGrids(
           state.autoInnerQty,
@@ -1182,7 +1196,7 @@
       document.getElementById('cap-40hq').textContent = `${c40hq.toLocaleString()} ctns`;
       document.getElementById('pcs-40hq').textContent = `${(c40hq * state.totalPcs).toLocaleString()} pcs`;
 
-      // Sticky Bottom Summary Bar (NET WEIGHT vs 10.500 kg Limit)
+      // Sticky Bottom Summary Bar (NET WEIGHT vs 10.100 kg Limit)
       document.getElementById('master-dim-cm').textContent = `${fmtCm(state.masterL)} × ${fmtCm(state.masterW)} × ${fmtCm(state.masterH)} cm`;
       document.getElementById('master-cbm').textContent = state.cbm.toFixed(4);
       document.getElementById('summary-qty-text').textContent = `${state.totalInners} In / ${state.totalPcs} Pc`;
@@ -1527,6 +1541,15 @@
       showToast('Copied 3×3 Excel Block (Grid + Inner + Master)!');
     });
 
+    // Track manual edit on Total Inners / Master so it respects user override until Reset or Apply Safe Qty
+    const autoQtyEl = document.getElementById('auto-inner-qty');
+    if (autoQtyEl) {
+      autoQtyEl.addEventListener('input', () => {
+        state.autoQtyManualOverride = true;
+        state.selectedAutoTripletKey = null;
+      });
+    }
+
     // Live Input Recalculation Listeners for Step 1, Step 2 & Step 3
     [
       'item-l', 'item-w', 'item-h', 'item-wt', 'pcs-per-inner',
@@ -1545,7 +1568,7 @@
 
     document.getElementById('save-settings-btn').addEventListener('click', () => {
       factorySettings = {
-        maxNetWeightLimit: Math.max(0.5, parseFloat(document.getElementById('set-max-net-wt').value) || 10.500),
+        maxNetWeightLimit: Math.max(0.5, parseFloat(document.getElementById('set-max-net-wt').value) || 10.100),
         useRounding: document.getElementById('set-rounding-toggle').checked,
         roundMode: document.getElementById('set-round-mode').value,
         innerSideAllow: Math.max(0, parseFloat(document.getElementById('set-inner-side').value) || 0),
@@ -1597,6 +1620,7 @@
     document.getElementById('grid-mode-manual').addEventListener('click', () => setGridMode(true));
 
     document.getElementById('apply-safe-grid-btn').addEventListener('click', () => {
+      state.autoQtyManualOverride = false;
       const rec = computeSafeNetRecommendation();
       if (!state.gridModeManual) {
         document.getElementById('auto-inner-qty').value = rec.best.count;
@@ -1666,8 +1690,9 @@
       document.getElementById('item-wt').value = '0';
       document.getElementById('pcs-per-inner').value = '1';
 
-      // Reload permanently saved settings from localStorage (e.g., 1.0, 1.0) & uncheck quick 1.5/2 cm radios
+      // Reload permanently saved settings from localStorage & re-enable auto max-weight calculation
       factorySettings = loadSavedSettings();
+      state.autoQtyManualOverride = false;
 
       document.getElementById('auto-inner-qty').value = '1';
       state.selectedAutoTripletKey = null;
