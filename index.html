@@ -147,20 +147,20 @@
               <input type="number" id="item-wt" value="0.220" min="0" step="0.010" class="w-full bg-slate-800/90 border border-sky-500/40 focus:border-sky-400 rounded-xl px-2.5 py-1.5 text-sm font-mono font-semibold text-white outline-none transition">
             </div>
             <div>
-              <label id="lbl-pcs-inner" class="block text-[11px] font-medium text-slate-400 mb-1">Pieces / 5-Ply Inner</label>
-              <input type="number" id="pcs-per-inner" value="1" min="1" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-sm font-mono font-semibold text-white outline-none transition">
+              <label id="lbl-pcs-inner" class="block text-[11px] font-medium text-slate-400 mb-1">Pieces / 5-Ply Inner <span class="text-[9px] text-amber-300/80">(0 = Direct)</span></label>
+              <input type="number" id="pcs-per-inner" value="1" min="0" step="1" class="w-full bg-slate-800/90 border border-slate-700 focus:border-sky-500 rounded-xl px-2.5 py-1.5 text-sm font-mono font-semibold text-white outline-none transition">
             </div>
           </div>
         </div>
 
-        <!-- Step 2: 5-Ply Inner Carton (Auto vs Manual) -->
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
+        <!-- Step 2: 5-Ply Inner Carton (Auto vs Manual; 0 pcs = Direct Master) -->
+        <div id="step2-card" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl transition-opacity">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2">
               <span class="w-5 h-5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center text-[11px] font-bold">2</span>
               <h2 id="step2-title" class="text-xs font-bold text-white uppercase tracking-wide">5-Ply Inner Carton</h2>
             </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
+            <div id="inner-controls-wrap" class="flex items-center gap-1.5 flex-wrap">
               <!-- Quick Allowance Radio Buttons (Side + T/B Wall) -->
               <div class="inline-flex items-center gap-2 bg-slate-800/90 border border-slate-700 rounded-lg px-2 py-0.5 text-[10px] font-mono">
                 <label class="inline-flex items-center gap-1 cursor-pointer text-amber-300 font-semibold">
@@ -217,7 +217,7 @@
           </div>
         </div>
 
-        <!-- Step 3: Inner Placement Grid in 7-Ply Master -->
+        <!-- Step 3: Inner / Direct Piece Placement Grid in 7-Ply Master -->
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
           <div class="flex items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2">
@@ -474,7 +474,7 @@
             <div id="hud-dimensions" class="font-mono text-[11px] text-slate-200">39.0 &times; 39.0 &times; 25.5 cm &bull; Net 9.900 kg</div>
             <div id="hud-legend" class="flex flex-wrap items-center gap-3 pt-1 text-[10px] text-slate-400">
               <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block"></span> Item + 3mm Foam</span>
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span> 5-Ply Inner (660g)</span>
+              <span id="hud-legend-inner" class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span> 5-Ply Inner (660g)</span>
               <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> 7-Ply Master (960g)</span>
             </div>
           </div>
@@ -671,12 +671,15 @@
         step1: 'Item Size & Qty / Inner',
         step2: '5-Ply Inner Carton',
         step3: 'Inner Grid in 7-Ply Master',
+        step3Direct: 'Direct Piece Grid in 7-Ply Master',
         viewInner: 'Step 1: 5-Ply Inner & Item',
         viewMaster: 'Step 2: 7-Ply Master & Inners',
+        viewMasterDirect: '7-Ply Master & Direct Items',
         rotStd: 'Standard (L×W)',
         rotSwapped: 'Rotated 90° (W×L)',
         hudInnerTitle: '5-Ply Inner Carton & Item (3mm Foam)',
         hudMasterTitle: '7-Ply Master Carton Assembly',
+        hudMasterDirectTitle: '7-Ply Master Carton (Direct Pack — No Inner)',
         toastCopied: 'Packing specification copied to clipboard!',
         toastReset: 'Inputs reset (Saved Settings kept)!',
         toastSaved: 'Settings saved permanently!'
@@ -690,12 +693,15 @@
         step1: 'Item Size aur Qty / Inner',
         step2: '5-Ply Inner Carton',
         step3: '7-Ply Master Mein Inner Grid',
+        step3Direct: '7-Ply Master Mein Direct Piece Grid',
         viewInner: 'Step 1: 5-Ply Inner & Item',
         viewMaster: 'Step 2: 7-Ply Master & Inners',
+        viewMasterDirect: '7-Ply Master & Direct Items',
         rotStd: 'Seedha (L×W)',
         rotSwapped: '90° Ghumaya (W×L)',
         hudInnerTitle: '5-Ply Inner Carton aur Item (3mm Foam)',
         hudMasterTitle: '7-Ply Master Carton Assembly',
+        hudMasterDirectTitle: '7-Ply Master Carton (Direct Pack — Bina Inner)',
         toastCopied: 'Packing spec clipboard par copy ho gayi!',
         toastReset: 'Inputs reset ho gaye (Saved Settings safe hain)!',
         toastSaved: 'Settings permanently save ho gayi hain!'
@@ -713,6 +719,7 @@
       innerSizeManual: false,
       gridModeManual: false,
       autoQtyManualOverride: false,
+      directMasterMode: false,
       autoInnerQty: 45,
       selectedAutoTripletKey: null,
       topBalancedGrids: [],
@@ -881,7 +888,7 @@
     }
 
     // Finds all integer triplets (nL * nW * nH === totalQty) and ranks by balanced cubic shape + cheapest 7-ply rate
-    function findBestBalancedGrids(totalQty, innerL, innerW, innerH, masterRate) {
+    function findBestBalancedGrids(totalQty, unitL, unitW, unitH, masterRate) {
       const qty = Math.max(1, Math.floor(totalQty) || 1);
       const sideAllow = factorySettings.masterSideAllow;
       const tbAllow = factorySettings.masterTbAllow;
@@ -894,13 +901,13 @@
           if (rem % nW !== 0) continue;
           const nH = rem / nW;
 
-          const rawML = innerL * nL + sideAllow * 2;
-          const rawMW = innerW * nW + sideAllow * 2;
-          const rawMH = innerH * nH + tbAllow * 2;
+          const rawML = unitL * nL + sideAllow * 2;
+          const rawMW = unitW * nW + sideAllow * 2;
+          const rawMH = unitH * nH + tbAllow * 2;
 
-          const mL = (innerL === 0 && innerW === 0 && innerH === 0) ? 0 : roundCm(rawML, factorySettings.useRounding, factorySettings.roundMode);
-          const mW = (innerL === 0 && innerW === 0 && innerH === 0) ? 0 : roundCm(rawMW, factorySettings.useRounding, factorySettings.roundMode);
-          const mH = (innerL === 0 && innerW === 0 && innerH === 0) ? 0 : roundCm(rawMH, factorySettings.useRounding, factorySettings.roundMode);
+          const mL = (unitL === 0 && unitW === 0 && unitH === 0) ? 0 : roundCm(rawML, factorySettings.useRounding, factorySettings.roundMode);
+          const mW = (unitL === 0 && unitW === 0 && unitH === 0) ? 0 : roundCm(rawMW, factorySettings.useRounding, factorySettings.roundMode);
+          const mH = (unitL === 0 && unitW === 0 && unitH === 0) ? 0 : roundCm(rawMH, factorySettings.useRounding, factorySettings.roundMode);
 
           const maxDim = Math.max(mL, mW, mH);
           const minDim = Math.min(mL, mW, mH);
@@ -959,37 +966,42 @@
       recalculatePacking();
     }
 
-    // Finds max safe inner grid under maxNetWeightLimit (NET ITEM WEIGHT ONLY, default 10.100 kg)
+    // Finds max safe unit grid under maxNetWeightLimit (NET ITEM WEIGHT ONLY, default 10.100 kg)
     function computeSafeNetRecommendation() {
-      const netPerInner = state.itemWt * state.pcsPerInner;
-      const maxSafeInners = netPerInner > 0
-        ? Math.max(1, Math.floor((factorySettings.maxNetWeightLimit + 1e-9) / netPerInner))
+      const effectivePcsPerUnit = state.directMasterMode ? 1 : state.pcsPerInner;
+      const netPerUnit = state.itemWt * effectivePcsPerUnit;
+      const maxSafeUnits = netPerUnit > 0
+        ? Math.max(1, Math.floor((factorySettings.maxNetWeightLimit + 1e-9) / netPerUnit))
         : 1;
+
+      const baseL = state.directMasterMode ? state.itemL : state.innerL;
+      const baseW = state.directMasterMode ? state.itemW : state.innerW;
+      const baseH = state.directMasterMode ? state.itemH : state.innerH;
 
       let best = { nL: 1, nW: 1, nH: 1, count: 1 };
       if (!state.gridModeManual) {
-        const effInnerL = state.rotateInner ? state.innerW : state.innerL;
-        const effInnerW = state.rotateInner ? state.innerL : state.innerW;
-        const ranked = findBestBalancedGrids(maxSafeInners, effInnerL, effInnerW, state.innerH, factorySettings.masterSheetRate);
+        const effUnitL = state.rotateInner ? baseW : baseL;
+        const effUnitW = state.rotateInner ? baseL : baseW;
+        const ranked = findBestBalancedGrids(maxSafeUnits, effUnitL, effUnitW, baseH, factorySettings.masterSheetRate);
         if (ranked[0]) {
-          best = { nL: ranked[0].nL, nW: ranked[0].nW, nH: ranked[0].nH, count: maxSafeInners };
+          best = { nL: ranked[0].nL, nW: ranked[0].nW, nH: ranked[0].nH, count: maxSafeUnits };
         }
       } else {
-        for (let l = 1; l <= Math.min(state.countL, maxSafeInners); l++) {
-          for (let w = 1; w <= Math.min(state.countW, maxSafeInners); w++) {
-            for (let h = 1; h <= Math.min(state.countH, maxSafeInners); h++) {
+        for (let l = 1; l <= Math.min(state.countL, maxSafeUnits); l++) {
+          for (let w = 1; w <= Math.min(state.countW, maxSafeUnits); w++) {
+            for (let h = 1; h <= Math.min(state.countH, maxSafeUnits); h++) {
               const c = l * w * h;
-              if (c <= maxSafeInners && c > best.count) {
+              if (c <= maxSafeUnits && c > best.count) {
                 best = { nL: l, nW: w, nH: h, count: c };
               }
             }
           }
         }
-        if (best.count === 1 && maxSafeInners > 1) {
-          best = { nL: 1, nW: 1, nH: maxSafeInners, count: maxSafeInners };
+        if (best.count === 1 && maxSafeUnits > 1) {
+          best = { nL: 1, nW: 1, nH: maxSafeUnits, count: maxSafeUnits };
         }
       }
-      return { maxSafeInners, best };
+      return { maxSafeInners: maxSafeUnits, best };
     }
 
     function recalculatePacking() {
@@ -997,58 +1009,82 @@
       const rawItemL = parseFloat(document.getElementById('item-l').value);
       const rawItemW = parseFloat(document.getElementById('item-w').value);
       const rawItemH = parseFloat(document.getElementById('item-h').value);
+      const rawPcsInner = parseInt(document.getElementById('pcs-per-inner').value);
+
       state.itemL = Math.max(0, isNaN(rawItemL) ? 0 : rawItemL);
       state.itemW = Math.max(0, isNaN(rawItemW) ? 0 : rawItemW);
       state.itemH = Math.max(0, isNaN(rawItemH) ? 0 : rawItemH);
       state.itemWt = Math.max(0, parseFloat(document.getElementById('item-wt').value) || 0);
-      state.pcsPerInner = Math.max(1, parseInt(document.getElementById('pcs-per-inner').value) || 1);
 
-      // Step 2: 5-Ply Inner (uses factorySettings; multiple pcs/inner stack along height)
-      if (!state.innerSizeManual) {
-        if (state.itemL === 0 && state.itemW === 0 && state.itemH === 0) {
-          state.innerL = 0;
-          state.innerW = 0;
-          state.innerH = 0;
-        } else {
-          const stackedItemH = state.itemH * state.pcsPerInner;
-          state.innerL = roundCm(state.itemL + factorySettings.innerSideAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
-          state.innerW = roundCm(state.itemW + factorySettings.innerSideAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
-          state.innerH = roundCm(stackedItemH + factorySettings.innerTbAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
-        }
-        document.getElementById('manual-inner-l').value = fmtCm(state.innerL);
-        document.getElementById('manual-inner-w').value = fmtCm(state.innerW);
-        document.getElementById('manual-inner-h').value = fmtCm(state.innerH);
+      // Pieces / 5-Ply Inner = 0 activates Direct Master Mode (No 5-Ply Inner)
+      state.pcsPerInner = isNaN(rawPcsInner) ? 1 : Math.max(0, rawPcsInner);
+      state.directMasterMode = (state.pcsPerInner === 0);
+
+      // Step 2: 5-Ply Inner (Bypassed completely when pcsPerInner === 0)
+      if (state.directMasterMode) {
+        state.innerL = 0;
+        state.innerW = 0;
+        state.innerH = 0;
+        state.innerPkgWt = 0;
+        state.innerRateInfo = { bestRate: 0, stdRate: 0, bestDims: [0, 0, 0], saving: 0 };
         document.getElementById('inner-fit-warning').classList.add('hidden');
       } else {
-        const rawManL = parseFloat(document.getElementById('manual-inner-l').value);
-        const rawManW = parseFloat(document.getElementById('manual-inner-w').value);
-        const rawManH = parseFloat(document.getElementById('manual-inner-h').value);
-        state.innerL = Math.max(0, isNaN(rawManL) ? 0 : rawManL);
-        state.innerW = Math.max(0, isNaN(rawManW) ? 0 : rawManW);
-        state.innerH = Math.max(0, isNaN(rawManH) ? 0 : rawManH);
-        const tooSmall = state.innerL < state.itemL || state.innerW < state.itemW || state.innerH < (state.itemH * state.pcsPerInner);
-        document.getElementById('inner-fit-warning').classList.toggle('hidden', !tooSmall);
+        if (!state.innerSizeManual) {
+          if (state.itemL === 0 && state.itemW === 0 && state.itemH === 0) {
+            state.innerL = 0;
+            state.innerW = 0;
+            state.innerH = 0;
+          } else {
+            const stackedItemH = state.itemH * state.pcsPerInner;
+            state.innerL = roundCm(state.itemL + factorySettings.innerSideAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
+            state.innerW = roundCm(state.itemW + factorySettings.innerSideAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
+            state.innerH = roundCm(stackedItemH + factorySettings.innerTbAllow * 2, factorySettings.useRounding, factorySettings.roundMode);
+          }
+          document.getElementById('manual-inner-l').value = fmtCm(state.innerL);
+          document.getElementById('manual-inner-w').value = fmtCm(state.innerW);
+          document.getElementById('manual-inner-h').value = fmtCm(state.innerH);
+          document.getElementById('inner-fit-warning').classList.add('hidden');
+        } else {
+          const rawManL = parseFloat(document.getElementById('manual-inner-l').value);
+          const rawManW = parseFloat(document.getElementById('manual-inner-w').value);
+          const rawManH = parseFloat(document.getElementById('manual-inner-h').value);
+          state.innerL = Math.max(0, isNaN(rawManL) ? 0 : rawManL);
+          state.innerW = Math.max(0, isNaN(rawManW) ? 0 : rawManW);
+          state.innerH = Math.max(0, isNaN(rawManH) ? 0 : rawManH);
+          const tooSmall = state.innerL < state.itemL || state.innerW < state.itemW || state.innerH < (state.itemH * state.pcsPerInner);
+          document.getElementById('inner-fit-warning').classList.toggle('hidden', !tooSmall);
+        }
+
+        state.innerPkgWt = (state.innerL === 0 && state.innerW === 0 && state.innerH === 0)
+          ? 0
+          : estimate5PlyInnerWeight(state.innerL, state.innerW, state.innerH);
+
+        state.innerRateInfo = (state.innerL === 0 && state.innerW === 0 && state.innerH === 0)
+          ? { bestRate: 0, stdRate: 0, bestDims: [0, 0, 0], saving: 0 }
+          : findCheapestBoxRate(state.innerL, state.innerW, state.innerH, factorySettings.innerSheetRate);
       }
 
-      state.innerPkgWt = (state.innerL === 0 && state.innerW === 0 && state.innerH === 0)
-        ? 0
-        : estimate5PlyInnerWeight(state.innerL, state.innerW, state.innerH);
+      // Step 3: 7-Ply Master (Packs 5-Ply Inners OR Direct Items if directMasterMode is true)
+      const baseUnitL = state.directMasterMode ? state.itemL : state.innerL;
+      const baseUnitW = state.directMasterMode ? state.itemW : state.innerW;
+      const baseUnitH = state.directMasterMode ? state.itemH : state.innerH;
 
-      // Step 3: 7-Ply Master
-      const effInnerL = state.rotateInner ? state.innerW : state.innerL;
-      const effInnerW = state.rotateInner ? state.innerL : state.innerW;
-      const effInnerH = state.innerH;
+      const effUnitL = state.rotateInner ? baseUnitW : baseUnitL;
+      const effUnitW = state.rotateInner ? baseUnitL : baseUnitW;
+      const effUnitH = baseUnitH;
+
+      const effectivePcsPerUnit = state.directMasterMode ? 1 : state.pcsPerInner;
 
       if (!state.gridModeManual) {
-        // Automatically decide Total Inners / Master from Max Net Weight unless manually edited
+        // Automatically decide Total Inners / Direct Pcs per Master from Max Net Weight unless manually edited
         if (!state.autoQtyManualOverride) {
-          const netPerInner = state.itemWt * state.pcsPerInner;
-          const autoMaxInners = netPerInner > 0
-            ? Math.max(1, Math.floor((factorySettings.maxNetWeightLimit + 1e-9) / netPerInner))
+          const netPerUnit = state.itemWt * effectivePcsPerUnit;
+          const autoMaxUnits = netPerUnit > 0
+            ? Math.max(1, Math.floor((factorySettings.maxNetWeightLimit + 1e-9) / netPerUnit))
             : 1;
           const qtyInput = document.getElementById('auto-inner-qty');
-          if (parseInt(qtyInput.value) !== autoMaxInners) {
-            qtyInput.value = autoMaxInners;
+          if (parseInt(qtyInput.value) !== autoMaxUnits) {
+            qtyInput.value = autoMaxUnits;
             state.selectedAutoTripletKey = null;
           }
         }
@@ -1056,9 +1092,9 @@
         state.autoInnerQty = Math.max(1, parseInt(document.getElementById('auto-inner-qty').value) || 1);
         const rankedGrids = findBestBalancedGrids(
           state.autoInnerQty,
-          effInnerL,
-          effInnerW,
-          effInnerH,
+          effUnitL,
+          effUnitW,
+          effUnitH,
           factorySettings.masterSheetRate
         );
         state.topBalancedGrids = rankedGrids.slice(0, 3);
@@ -1079,11 +1115,11 @@
         state.countH = Math.max(1, parseInt(document.getElementById('count-h').value) || 1);
       }
 
-      state.stackL = effInnerL * state.countL;
-      state.stackW = effInnerW * state.countW;
-      state.stackH = effInnerH * state.countH;
+      state.stackL = effUnitL * state.countL;
+      state.stackW = effUnitW * state.countW;
+      state.stackH = effUnitH * state.countH;
 
-      if (state.innerL === 0 && state.innerW === 0 && state.innerH === 0) {
+      if (baseUnitL === 0 && baseUnitW === 0 && baseUnitH === 0) {
         state.masterL = 0;
         state.masterW = 0;
         state.masterH = 0;
@@ -1097,19 +1133,16 @@
         ? 0
         : estimate7PlyMasterWeight(state.masterL, state.masterW, state.masterH);
 
-      // Totals & NET WEIGHT COMPLIANCE (Pass/Over checked strictly against Total Net Item Weight)
-      state.totalInners = state.countL * state.countW * state.countH;
-      state.totalPcs = state.totalInners * state.pcsPerInner;
+      // Totals & NET WEIGHT COMPLIANCE
+      const gridUnitsCount = state.countL * state.countW * state.countH;
+      state.totalInners = state.directMasterMode ? 0 : gridUnitsCount;
+      state.totalPcs = state.directMasterMode ? gridUnitsCount : (gridUnitsCount * state.pcsPerInner);
       state.totalNetWt = state.totalPcs * state.itemWt;
       state.totalInnerPkgWt = state.totalInners * state.innerPkgWt;
       state.grossWeight = state.totalNetWt + state.totalInnerPkgWt + state.masterPkgWt;
       state.isOverweight = state.totalNetWt > factorySettings.maxNetWeightLimit + 1e-6;
       state.cbm = (state.masterL * state.masterW * state.masterH) / 1000000;
 
-      // Rates Calculation (cm / 2.5 = inch, Inner & Master Cartons Only - No Foam Rates)
-      state.innerRateInfo = (state.innerL === 0 && state.innerW === 0 && state.innerH === 0)
-        ? { bestRate: 0, stdRate: 0, bestDims: [0, 0, 0], saving: 0 }
-        : findCheapestBoxRate(state.innerL, state.innerW, state.innerH, factorySettings.innerSheetRate);
       state.masterRateInfo = (state.masterL === 0 && state.masterW === 0 && state.masterH === 0)
         ? { bestRate: 0, stdRate: 0, bestDims: [0, 0, 0], saving: 0 }
         : findCheapestBoxRate(state.masterL, state.masterW, state.masterH, factorySettings.masterSheetRate);
@@ -1119,10 +1152,54 @@
     }
 
     function updateUI() {
+      const t = i18n[state.lang];
+
       // Dynamic Settings Labels
-      document.getElementById('header-spec-badge').textContent = `3mm Foam • 5P ${factorySettings.innerGsm}g • 7P ${factorySettings.masterGsm}g • Max Net ${factorySettings.maxNetWeightLimit.toFixed(1)}kg`;
-      document.getElementById('inner-active-rule-label').textContent = `Side +${factorySettings.innerSideAllow}cm • T/B +${factorySettings.innerTbAllow}cm (incl. 3mm foam)`;
-      document.getElementById('inner-res-label').textContent = `5-Ply Inner Size (${factorySettings.innerGsm} GSM, 22 BF)`;
+      document.getElementById('header-spec-badge').textContent = state.directMasterMode
+        ? `3mm Foam • Direct 7P ${factorySettings.masterGsm}g (No Inner) • Max Net ${factorySettings.maxNetWeightLimit.toFixed(1)}kg`
+        : `3mm Foam • 5P ${factorySettings.innerGsm}g • 7P ${factorySettings.masterGsm}g • Max Net ${factorySettings.maxNetWeightLimit.toFixed(1)}kg`;
+
+      // Step 2 UI for Direct Master vs Standard 5-Ply Inner
+      const step2Card = document.getElementById('step2-card');
+      const innerControls = document.getElementById('inner-controls-wrap');
+      const innerAllowBar = document.getElementById('inner-auto-allowances');
+      const innerManInputs = document.getElementById('inner-manual-inputs');
+
+      if (state.directMasterMode) {
+        step2Card.classList.add('opacity-70');
+        innerControls.classList.add('hidden');
+        innerAllowBar.classList.add('hidden');
+        innerManInputs.classList.add('hidden');
+        document.getElementById('inner-res-label').textContent = 'Direct Master Mode (No 5-Ply Inner)';
+        document.getElementById('inner-dim-cm').textContent = '0.0 × 0.0 × 0.0 cm (Bypassed)';
+        document.getElementById('inner-rate-badge').textContent = '₹0.00';
+
+        document.getElementById('step3-title').textContent = t.step3Direct;
+        document.getElementById('lbl-auto-inner-qty').textContent = 'Total Direct Pcs / Master';
+        document.getElementById('rotate-btn-text').textContent = 'Rotate Item 90°';
+        document.getElementById('view-master-btn').textContent = t.viewMasterDirect;
+        document.getElementById('hud-legend-inner').classList.add('hidden');
+      } else {
+        step2Card.classList.remove('opacity-70');
+        innerControls.classList.remove('hidden');
+        if (!state.innerSizeManual) {
+          innerAllowBar.classList.remove('hidden');
+          innerManInputs.classList.add('hidden');
+        } else {
+          innerAllowBar.classList.add('hidden');
+          innerManInputs.classList.remove('hidden');
+        }
+        document.getElementById('inner-active-rule-label').textContent = `Side +${factorySettings.innerSideAllow}cm • T/B +${factorySettings.innerTbAllow}cm (incl. 3mm foam)`;
+        document.getElementById('inner-res-label').textContent = `5-Ply Inner Size (${factorySettings.innerGsm} GSM, 22 BF)`;
+        document.getElementById('inner-dim-cm').textContent = `${fmtCm(state.innerL)} × ${fmtCm(state.innerW)} × ${fmtCm(state.innerH)} cm`;
+        document.getElementById('inner-rate-badge').textContent = `₹${fmtInr(state.innerRateInfo.bestRate)}`;
+
+        document.getElementById('step3-title').textContent = t.step3;
+        document.getElementById('lbl-auto-inner-qty').textContent = 'Total Inners / Master';
+        document.getElementById('rotate-btn-text').textContent = 'Rotate Inner 90°';
+        document.getElementById('view-master-btn').textContent = t.viewMaster;
+        document.getElementById('hud-legend-inner').classList.remove('hidden');
+      }
 
       // Sync Quick Inner Allowance Radio Buttons (1.5 cm / 2.0 cm)
       const r15 = document.getElementById('inner-allow-radio-15');
@@ -1132,11 +1209,12 @@
         r20.checked = Math.abs(factorySettings.innerSideAllow - 2.0) < 1e-6 && Math.abs(factorySettings.innerTbAllow - 2.0) < 1e-6;
       }
 
-      // Tab 1 UI
-      document.getElementById('inner-dim-cm').textContent = `${fmtCm(state.innerL)} × ${fmtCm(state.innerW)} × ${fmtCm(state.innerH)} cm`;
-      document.getElementById('inner-rate-badge').textContent = `₹${fmtInr(state.innerRateInfo.bestRate)}`;
-      document.getElementById('total-inners-badge').textContent = `${state.totalInners} Inners (${state.totalPcs} Pcs)`;
-      document.getElementById('total-inners-badge-auto').textContent = `${state.totalInners} Inners (${state.totalPcs} Pcs)`;
+      // Tab 1 UI Badges
+      const qtyBadgeText = state.directMasterMode
+        ? `0 Inners (${state.totalPcs} Direct Pcs)`
+        : `${state.totalInners} Inners (${state.totalPcs} Pcs)`;
+      document.getElementById('total-inners-badge').textContent = qtyBadgeText;
+      document.getElementById('total-inners-badge-auto').textContent = qtyBadgeText;
       document.getElementById('auto-selected-grid-badge').textContent = `Auto Grid: ${state.countL} × ${state.countW} × ${state.countH}`;
 
       // Render Top 3 Best Balanced Grid Pills in Auto Mode
@@ -1168,8 +1246,12 @@
       document.getElementById('disp-master-gsm').textContent = factorySettings.masterGsm;
 
       const [iD, iE, iF] = state.innerRateInfo.bestDims;
-      document.getElementById('inner-cheapest-rate').textContent = `₹${fmtInr(state.innerRateInfo.bestRate)} / inner`;
-      document.getElementById('inner-best-orient').textContent = `Best Cut: ${fmtCm(iD)}×${fmtCm(iE)}×${fmtCm(iF)} cm (${(iD/2.5).toFixed(1)}×${(iE/2.5).toFixed(1)}×${(iF/2.5).toFixed(1)} in)`;
+      document.getElementById('inner-cheapest-rate').textContent = state.directMasterMode
+        ? '₹0.00 (Direct Master)'
+        : `₹${fmtInr(state.innerRateInfo.bestRate)} / inner`;
+      document.getElementById('inner-best-orient').textContent = state.directMasterMode
+        ? 'Best Cut: 0.0×0.0×0.0 cm (No 5-Ply Inner)'
+        : `Best Cut: ${fmtCm(iD)}×${fmtCm(iE)}×${fmtCm(iF)} cm (${(iD/2.5).toFixed(1)}×${(iE/2.5).toFixed(1)}×${(iF/2.5).toFixed(1)} in)`;
 
       const [mD, mE, mF] = state.masterRateInfo.bestDims;
       document.getElementById('master-cheapest-rate').textContent = `₹${fmtInr(state.masterRateInfo.bestRate)} / master`;
@@ -1199,7 +1281,9 @@
       // Sticky Bottom Summary Bar (NET WEIGHT vs 10.100 kg Limit)
       document.getElementById('master-dim-cm').textContent = `${fmtCm(state.masterL)} × ${fmtCm(state.masterW)} × ${fmtCm(state.masterH)} cm`;
       document.getElementById('master-cbm').textContent = state.cbm.toFixed(4);
-      document.getElementById('summary-qty-text').textContent = `${state.totalInners} In / ${state.totalPcs} Pc`;
+      document.getElementById('summary-qty-text').textContent = state.directMasterMode
+        ? `Direct / ${state.totalPcs} Pc`
+        : `${state.totalInners} In / ${state.totalPcs} Pc`;
       document.getElementById('net-weight-val').textContent = `${fmtKg(state.totalNetWt)} kg`;
 
       const card = document.getElementById('weight-compliance-card');
@@ -1216,8 +1300,9 @@
         marginTxt.textContent = `+${fmtKg(Math.abs(diff))} kg over`;
 
         const rec = computeSafeNetRecommendation();
-        const safePcs = rec.best.count * state.pcsPerInner;
-        document.getElementById('overweight-advice').textContent = `Safe Limit: Max ${rec.best.count} inners (${safePcs} pcs) [${rec.best.nL}×${rec.best.nW}×${rec.best.nH}] fit under ${fmtKg(factorySettings.maxNetWeightLimit)} kg Net.`;
+        const safePcs = state.directMasterMode ? rec.best.count : (rec.best.count * state.pcsPerInner);
+        const unitWord = state.directMasterMode ? 'direct pcs' : `inners (${safePcs} pcs)`;
+        document.getElementById('overweight-advice').textContent = `Safe Limit: Max ${rec.best.count} ${unitWord} [${rec.best.nL}×${rec.best.nW}×${rec.best.nH}] fit under ${fmtKg(factorySettings.maxNetWeightLimit)} kg Net.`;
         alertBox.classList.remove('hidden');
       } else {
         card.className = 'bg-slate-900 border-2 border-emerald-500/40 rounded-2xl p-3 shadow-2xl space-y-2 transition-colors';
@@ -1238,12 +1323,13 @@
       document.getElementById('total-pkg-cost-pc').textContent = `₹${fmtInr(costPerPc)} / pc`;
 
       // HUD Badge
-      const t = i18n[state.lang];
       if (state.viewMode === 'inner') {
-        document.getElementById('hud-mode-title').textContent = t.hudInnerTitle;
-        document.getElementById('hud-dimensions').textContent = `${fmtCm(state.innerL)} × ${fmtCm(state.innerW)} × ${fmtCm(state.innerH)} cm • ${state.pcsPerInner} pc/inner`;
+        document.getElementById('hud-mode-title').textContent = state.directMasterMode ? 'Direct Master Mode (No 5-Ply Inner)' : t.hudInnerTitle;
+        document.getElementById('hud-dimensions').textContent = state.directMasterMode
+          ? `${fmtCm(state.itemL)} × ${fmtCm(state.itemW)} × ${fmtCm(state.itemH)} cm • Item Only`
+          : `${fmtCm(state.innerL)} × ${fmtCm(state.innerW)} × ${fmtCm(state.innerH)} cm • ${state.pcsPerInner} pc/inner`;
       } else {
-        document.getElementById('hud-mode-title').textContent = t.hudMasterTitle;
+        document.getElementById('hud-mode-title').textContent = state.directMasterMode ? t.hudMasterDirectTitle : t.hudMasterTitle;
         document.getElementById('hud-dimensions').textContent = `${fmtCm(state.masterL)} × ${fmtCm(state.masterW)} × ${fmtCm(state.masterH)} cm • Net ${fmtKg(state.totalNetWt)} kg`;
       }
     }
@@ -1333,11 +1419,20 @@
       const wallOpacity = state.opacity;
 
       if (state.viewMode === 'inner') {
-        if (state.innerL <= 0 && state.innerW <= 0 && state.innerH <= 0) return;
-
         const iL = Math.max(0.5, state.itemL);
         const iH = Math.max(0.5, state.itemH);
         const iW = Math.max(0.5, state.itemW);
+
+        if (state.directMasterMode) {
+          if (state.itemL <= 0 && state.itemW <= 0 && state.itemH <= 0) return;
+          const itemMesh = createBoxWithEdges(iL, iH, iW, 0x0ea5e9, 0.96, 0xbae6fd, 1, 1);
+          itemMesh.position.y = iH / 2;
+          packingGroup.add(itemMesh);
+          return;
+        }
+
+        if (state.innerL <= 0 && state.innerW <= 0 && state.innerH <= 0) return;
+
         const pcsCount = Math.max(1, state.pcsPerInner);
         const itemGap = explodeFactor * 2.5;
         const totalItemsH = pcsCount * iH + (pcsCount - 1) * itemGap;
@@ -1362,43 +1457,51 @@
         const mH = state.masterH;
         const mW = state.masterW;
 
-        const effInnerL = state.rotateInner ? state.innerW : state.innerL;
-        const effInnerW = state.rotateInner ? state.innerL : state.innerW;
-        const effInnerH = state.innerH;
+        const baseUnitL = state.directMasterMode ? state.itemL : state.innerL;
+        const baseUnitW = state.directMasterMode ? state.itemW : state.innerW;
+        const baseUnitH = state.directMasterMode ? state.itemH : state.innerH;
+
+        const effUnitL = state.rotateInner ? baseUnitW : baseUnitL;
+        const effUnitW = state.rotateInner ? baseUnitL : baseUnitW;
+        const effUnitH = baseUnitH;
 
         const gap = explodeFactor * 5.5;
-        const totalSpanL = state.countL * effInnerL + (state.countL - 1) * gap;
-        const totalSpanW = state.countW * effInnerW + (state.countW - 1) * gap;
-        const totalSpanH = state.countH * effInnerH + (state.countH - 1) * gap;
+        const totalSpanL = state.countL * effUnitL + (state.countL - 1) * gap;
+        const totalSpanW = state.countW * effUnitW + (state.countW - 1) * gap;
+        const totalSpanH = state.countH * effUnitH + (state.countH - 1) * gap;
 
-        const startX = -totalSpanL / 2 + effInnerL / 2;
-        const startZ = -totalSpanW / 2 + effInnerW / 2;
-        const baseY = (mH - totalSpanH) / 2 + effInnerH / 2 + explodeFactor * 8;
+        const startX = -totalSpanL / 2 + effUnitL / 2;
+        const startZ = -totalSpanW / 2 + effUnitW / 2;
+        const baseY = (mH - totalSpanH) / 2 + effUnitH / 2 + explodeFactor * 8;
+
+        // In Direct Master Mode, render blue items directly inside green 7-Ply Master
+        const unitFill = state.directMasterMode ? 0x0ea5e9 : 0xf59e0b;
+        const unitEdge = state.directMasterMode ? 0xbae6fd : 0xfef08a;
 
         for (let ix = 0; ix < state.countL; ix++) {
           for (let iz = 0; iz < state.countW; iz++) {
             for (let iy = 0; iy < state.countH; iy++) {
-              const innerBox = createBoxWithEdges(
-                Math.max(0.2, effInnerL - 0.15),
-                Math.max(0.2, effInnerH - 0.15),
-                Math.max(0.2, effInnerW - 0.15),
-                0xf59e0b,
+              const unitBox = createBoxWithEdges(
+                Math.max(0.2, effUnitL - 0.15),
+                Math.max(0.2, effUnitH - 0.15),
+                Math.max(0.2, effUnitW - 0.15),
+                unitFill,
                 0.92,
-                0xfef08a,
+                unitEdge,
                 1,
                 1
               );
-              innerBox.position.set(
-                startX + ix * (effInnerL + gap),
-                baseY + iy * (effInnerH + gap),
-                startZ + iz * (effInnerW + gap)
+              unitBox.position.set(
+                startX + ix * (effUnitL + gap),
+                baseY + iy * (effUnitH + gap),
+                startZ + iz * (effUnitW + gap)
               );
-              packingGroup.add(innerBox);
+              packingGroup.add(unitBox);
             }
           }
         }
 
-        // Outer 7-Ply Master Carton (rendered after inner boxes so X-Ray shows all inners clearly)
+        // Outer 7-Ply Master Carton (rendered after inner/item boxes so X-Ray shows all clearly)
         const masterColor = state.isOverweight ? 0xf43f5e : 0x10b981;
         const masterEdge = state.isOverweight ? 0xfda4af : 0x6ee7b7;
         const masterBox = createBoxWithEdges(mL, mH, mW, masterColor, wallOpacity, masterEdge, 1, 3);
@@ -1409,7 +1512,7 @@
 
     function setCameraView(preset) {
       const refDim = state.viewMode === 'inner'
-        ? Math.max(state.innerL, state.innerW, state.innerH, 30)
+        ? Math.max(state.directMasterMode ? state.itemL : state.innerL, state.directMasterMode ? state.itemW : state.innerW, state.directMasterMode ? state.itemH : state.innerH, 30)
         : Math.max(state.masterL, state.masterW, state.masterH, 45);
       const dist = refDim * 1.95;
 
@@ -1479,8 +1582,12 @@
       });
     });
 
-    // Copy 5-Ply Inner Best Cut Orientation (D, E, F) as 3 Excel Cells (Existing Rule)
+    // Copy 5-Ply Inner Best Cut Orientation (D, E, F) as 3 Excel Cells (0 | 0 | 0 when Direct Master)
     document.getElementById('copy-inner-cells-btn').addEventListener('click', () => {
+      if (state.directMasterMode) {
+        copyTabSeparatedCells(['0', '0', '0'], 'Direct Master Mode: 0 | 0 | 0 copied for 5-Ply Inner cells!');
+        return;
+      }
       const [d, e, f] = state.innerRateInfo.bestDims;
       copyTabSeparatedCells(
         [fmtCm(d), fmtCm(e), fmtCm(f)],
@@ -1516,7 +1623,7 @@
 
     // Unified 3x3 Excel Block Copy in 3D Viewer Area:
     // Row 1: Grid (single cell, synced with Master L/W)
-    // Row 2: 5-Ply Inner Best Cut (3 tab-separated cells)
+    // Row 2: 5-Ply Inner Best Cut (3 tab-separated cells; 0 \t 0 \t 0 in Direct Master Mode)
     // Row 3: 7-Ply Master (Max L/W, Min L/W, Height fixed at 3rd cell)
     document.getElementById('copy-excel-block-btn').addEventListener('click', () => {
       const swapLW = state.masterW > state.masterL;
@@ -1524,8 +1631,9 @@
       const gW = swapLW ? state.countL : state.countW;
       const row1Grid = `${gL} x ${gW} x ${state.countH}`;
 
-      const [iD, iE, iF] = state.innerRateInfo.bestDims;
-      const row2Inner = [fmtCm(iD), fmtCm(iE), fmtCm(iF)].join('\t');
+      const row2Inner = state.directMasterMode
+        ? ['0', '0', '0'].join('\t')
+        : state.innerRateInfo.bestDims.map(v => fmtCm(v)).join('\t');
 
       const mLarge = Math.max(state.masterL, state.masterW);
       const mSmall = Math.min(state.masterL, state.masterW);
@@ -1675,9 +1783,9 @@
       document.getElementById('reset-btn-text').textContent = t.resetBtn;
       document.getElementById('step1-title').textContent = t.step1;
       document.getElementById('step2-title').textContent = t.step2;
-      document.getElementById('step3-title').textContent = t.step3;
+      document.getElementById('step3-title').textContent = state.directMasterMode ? t.step3Direct : t.step3;
       document.getElementById('view-inner-btn').textContent = t.viewInner;
-      document.getElementById('view-master-btn').textContent = t.viewMaster;
+      document.getElementById('view-master-btn').textContent = state.directMasterMode ? t.viewMasterDirect : t.viewMaster;
       document.getElementById('rotate-status-text').textContent = state.rotateInner ? t.rotSwapped : t.rotStd;
       updateUI();
     });
@@ -1728,13 +1836,20 @@
       const grandCartonCost = totalInnerCost + totalMasterCost;
       const costPerPc = state.totalPcs > 0 ? grandCartonCost / state.totalPcs : 0;
 
+      const innerLine = state.directMasterMode
+        ? `2. 5-Ply Inner: None (Direct Master Packing — 0 pc/inner)`
+        : `2. 5-Ply Inner (${factorySettings.innerGsm} GSM, 22 BF): ${fmtCm(state.innerL)} x ${fmtCm(state.innerW)} x ${fmtCm(state.innerH)} cm (${state.pcsPerInner} pc/inner)\n   - Cheapest Cut (D×E×F): ${fmtCm(iD)}x${fmtCm(iE)}x${fmtCm(iF)} cm (${(iD/2.5).toFixed(1)}x${(iE/2.5).toFixed(1)}x${(iF/2.5).toFixed(1)} in) @ ₹${fmtInr(state.innerRateInfo.bestRate)}/inner (Sheet ₹${factorySettings.innerSheetRate})`;
+
+      const arrangementLine = state.directMasterMode
+        ? `3. Master Arrangement: ${state.countL} (L) x ${state.countW} (W) x ${state.countH} (H) = ${state.totalPcs} Direct Pcs`
+        : `3. Master Arrangement: ${state.countL} (L) x ${state.countW} (W) x ${state.countH} (H) = ${state.totalInners} Inners (${state.totalPcs} Pcs)`;
+
       const summary = [
         `EXPORT PACKING, NET WEIGHT & RATE SPECIFICATION`,
         `------------------------------------------------`,
         `1. Product & Protection: ${fmtCm(state.itemL)} x ${fmtCm(state.itemW)} x ${fmtCm(state.itemH)} cm (Wrapped in 3mm EPE foam) | Net Wt: ${fmtKg(state.itemWt)} kg/pc`,
-        `2. 5-Ply Inner (${factorySettings.innerGsm} GSM, 22 BF): ${fmtCm(state.innerL)} x ${fmtCm(state.innerW)} x ${fmtCm(state.innerH)} cm (${state.pcsPerInner} pc/inner)`,
-        `   - Cheapest Cut (D×E×F): ${fmtCm(iD)}x${fmtCm(iE)}x${fmtCm(iF)} cm (${(iD/2.5).toFixed(1)}x${(iE/2.5).toFixed(1)}x${(iF/2.5).toFixed(1)} in) @ ₹${fmtInr(state.innerRateInfo.bestRate)}/inner (Sheet ₹${factorySettings.innerSheetRate})`,
-        `3. Master Arrangement: ${state.countL} (L) x ${state.countW} (W) x ${state.countH} (H) = ${state.totalInners} Inners (${state.totalPcs} Pcs)`,
+        innerLine,
+        arrangementLine,
         `4. 7-Ply Master (${factorySettings.masterGsm} GSM, 24 BF): ${fmtCm(state.masterL)} x ${fmtCm(state.masterW)} x ${fmtCm(state.masterH)} cm (${cmToInch(state.masterL)} x ${cmToInch(state.masterW)} x ${cmToInch(state.masterH)} in)`,
         `   - Cheapest Cut (D×E×F): ${fmtCm(mD)}x${fmtCm(mE)}x${fmtCm(mF)} cm (${(mD/2.5).toFixed(1)}x${(mE/2.5).toFixed(1)}x${(mF/2.5).toFixed(1)} in) @ ₹${fmtInr(state.masterRateInfo.bestRate)}/master (Sheet ₹${factorySettings.masterSheetRate})`,
         `5. Weight & CBM: Net Item Wt ${fmtKg(state.totalNetWt)} kg (${state.isOverweight ? 'OVER' : 'PASS'} ${fmtKg(factorySettings.maxNetWeightLimit)} kg limit) | Est. Gross ${fmtKg(state.grossWeight)} kg | ${state.cbm.toFixed(4)} CBM`,
